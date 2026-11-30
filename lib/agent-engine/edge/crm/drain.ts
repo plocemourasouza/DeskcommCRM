@@ -61,6 +61,14 @@ export interface DrainKnobs {
    * testes que não exercitam o gate — o default de 21 dias em ms é aplicado.
    */
   allowlistTtlMs?: number;
+  /**
+   * Acende o "digitando…" no WhatsApp da conversa. Ligado pelo worker; ausente
+   * nos testes e em quem não fala com canal — aí a espera não mostra nada.
+   * Ver `agendarDigitandoDaEspera`.
+   */
+  sinalizarDigitando?: (organizationId: string, conversationId: string) => Promise<void>;
+  /** Idade da mensagem a partir da qual a espera mostra "digitando…" (default 10 s). */
+  digitandoAposMs?: number;
 }
 
 /** Default de `allowlistTtlMs` (21 dias) para testes que omitem o knob. */
@@ -412,6 +420,7 @@ async function processEvent(
     where a.organization_id=$1 and a.archived_at is null and a.operation_mode='assisted' and v.status='published'
     and(v.channel_session_id=$2 or exists(select 1 from ai_routers r where r.organization_id=a.organization_id and r.channel_session_id=$2 and r.is_active and(r.fallback_agent_id=a.id or exists(select 1 from ai_router_members m where m.organization_id=r.organization_id and m.router_id=r.id and m.agent_id=a.id))))) as available`,[event.organization_id,p.channel_session_id]);
   const canAssist=assistance[0]?.available===true;
+  let podeDigitarNaEspera = false;
   try {
     const elegib = await decidirElegibilidadeDaConversa(pool, {
       organizationId: event.organization_id,
@@ -427,6 +436,9 @@ async function processEvent(
       });
       return 'processado';
     }
+    // Só a conversa que a IA VAI atender ganha "digitando…" na espera: elegível
+    // agora e sem agente assistido no canal (rascunho não fala com o lead).
+    podeDigitarNaEspera = !canAssist && elegib !== null && elegib.permite;
   } catch (err) {
     // Falha da consulta de elegibilidade NÃO derruba o drain e NÃO bloqueia o
     // turno: um lead real pode estar esperando. Degrada para o fluxo antigo
@@ -520,6 +532,14 @@ async function processEvent(
       event_id: event.id,
       job_id: rajada.jobId,
     });
+    if (podeDigitarNaEspera) {
+      agendarDigitandoDaEspera(pool, knobs, log, {
+        organizationId: event.organization_id,
+        conversationId: p.conversation_id,
+        inboundMessageId: p.inbound_message_id,
+        jobId: rajada.jobId,
+      });
+    }
     return 'processado';
   }
 
@@ -538,7 +558,112 @@ async function processEvent(
     ...(runAfter !== undefined ? { runAfter } : {}),
   });
   log.info('drain: job de turno enfileirado', { event_id: event.id, job_id: job.id, deduped });
+  if (podeDigitarNaEspera) {
+    agendarDigitandoDaEspera(pool, knobs, log, {
+      organizationId: event.organization_id,
+      conversationId: p.conversation_id,
+      inboundMessageId: p.inbound_message_id,
+      jobId: job.id,
+    });
+  }
   return 'processado';
+}
+
+// ─── "digitando…" na ESPERA antes do turno ──────────────────────────────────
+//
+// O turno só começa depois da janela de rajada e da fila; até lá o cliente não
+// via nada no WhatsApp (medido em 29/11/2026: 20 a 25 s parado antes do 1º
+// sinal). Regra do Paulo: se em 10 s a resposta ainda não começou, mostrar
+// "digitando…" — e SÓ quando a IA vai responder.
+//
+// Quem chega aqui já passou por todas as portas do drain (org operante, canal
+// ligado, não é grupo, há agente publicado, a mensagem é a última, não cedeu ao
+// follow-up) e pela elegibilidade da conversa (force_human, opt-out, silêncio,
+// dono humano, allowlist), sem agente assistido no canal. Antes de CADA sinal
+// as duas coisas que mudam com o tempo são relidas: o job continua `pending`
+// (rodando = o turno assume com `manterDigitando`; feito ou morto = nada a
+// mostrar) e a conversa continua elegível (pausou pelo celular no meio = apaga).
+
+export const DIGITANDO_NA_ESPERA_APOS_MS = 10_000;
+const DIGITANDO_NA_ESPERA_RENOVAR_MS = 10_000;
+const DIGITANDO_NA_ESPERA_TETO_MS = 60_000;
+/** Um timer por job: a rajada coalescida não empilha sinais no mesmo turno. */
+const esperasComDigitando = new Set<string>();
+
+interface EsperaDoTurno {
+  organizationId: string;
+  conversationId: string;
+  inboundMessageId: string;
+  jobId: string;
+}
+
+async function esperaAindaVaiResponder(
+  pool: pg.Pool,
+  knobs: DrainKnobs,
+  a: EsperaDoTurno,
+): Promise<boolean> {
+  const { rows } = await pool.query<{ status: string }>(
+    'select status from job_queue where organization_id = $1 and id = $2',
+    [a.organizationId, a.jobId],
+  );
+  if (rows[0]?.status !== 'pending') return false;
+  const elegib = await decidirElegibilidadeDaConversa(pool, {
+    organizationId: a.organizationId,
+    conversationId: a.conversationId,
+    agora: new Date(),
+    ttlMs: knobs.allowlistTtlMs ?? ALLOWLIST_TTL_MS_PADRAO,
+  });
+  return elegib !== null && elegib.permite;
+}
+
+export function agendarDigitandoDaEspera(
+  pool: pg.Pool,
+  knobs: DrainKnobs,
+  log: Logger,
+  a: EsperaDoTurno,
+): void {
+  const sinalizar = knobs.sinalizarDigitando;
+  if (sinalizar === undefined || esperasComDigitando.has(a.jobId)) return;
+  esperasComDigitando.add(a.jobId);
+  const aposMs = knobs.digitandoAposMs ?? DIGITANDO_NA_ESPERA_APOS_MS;
+  const inicio = Date.now();
+  const encerrar = (): void => {
+    esperasComDigitando.delete(a.jobId);
+  };
+  const falhou = (err: unknown): void => {
+    encerrar();
+    log.warn('drain: "digitando" da espera falhou (segue o turno)', {
+      job_id: a.jobId,
+      error: err instanceof Error ? err.name : 'unknown',
+    });
+  };
+  const daquiA = (fn: () => void, ms: number): void => {
+    const h = setTimeout(fn, ms);
+    (h as { unref?: () => void }).unref?.();
+  };
+  const passo = (): void => {
+    void (async (): Promise<void> => {
+      if (Date.now() - inicio >= DIGITANDO_NA_ESPERA_TETO_MS) {
+        encerrar();
+        return;
+      }
+      if (!(await esperaAindaVaiResponder(pool, knobs, a))) {
+        encerrar();
+        return;
+      }
+      await sinalizar(a.organizationId, a.conversationId);
+      daquiA(passo, DIGITANDO_NA_ESPERA_RENOVAR_MS);
+    })().catch(falhou);
+  };
+  void (async (): Promise<void> => {
+    const { rows } = await pool.query<{ idade_ms: string | number | null }>(
+      `select extract(epoch from (now() - created_at)) * 1000 as idade_ms
+         from messages where organization_id = $1 and id = $2`,
+      [a.organizationId, a.inboundMessageId],
+    );
+    const idade = Number(rows[0]?.idade_ms ?? 0);
+    daquiA(passo, Math.max(0, aposMs - (Number.isFinite(idade) ? idade : 0)));
+  })().catch(falhou);
 }
 
 /**

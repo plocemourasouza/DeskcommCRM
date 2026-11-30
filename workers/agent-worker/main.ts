@@ -92,6 +92,7 @@ import { prontidaoDoDrainDaIa, runDrainLoop } from "@/lib/agent-engine/edge/crm/
 import { sincronizarAvisoDoDrain } from "@/lib/agent-engine/edge/crm/vigilancia-do-drain";
 import { runEventLogDrainLoop } from "@/lib/event-log/drain-loop";
 import { crmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/crm/mcp-client";
+import { WahaChannelAdapter } from "@/lib/agent-engine/edge/channel/waha-adapter";
 import { enforceHolds } from "@/lib/agent-engine/edge/crm/session-watchdog";
 import { runVoiceCallsBridgeLoop } from "@/lib/wacalls/events-bridge";
 import { runSessionWatchdogLoop } from "@/lib/agent-engine/edge/crm/session-reconciler";
@@ -294,9 +295,20 @@ export async function startWorker(
       {},
     );
   }
+  // "digitando…" na espera antes do turno (drain.ts, agendarDigitandoDaEspera):
+  // o mesmo caminho de presença que o turno usa, com a config do CRM do worker.
+  const canalDoDigitando = new WahaChannelAdapter(
+    pool,
+    crmEdgeConfigFromEnv({
+      SUPABASE_URL: urlDoSupabaseNoServidor(env.SUPABASE_SERVER_URL, env.NEXT_PUBLIC_SUPABASE_URL),
+      SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
+    }),
+  );
   const drainLoop = runDrainLoop(
     pool,
     {
+      sinalizarDigitando: (organizationId: string, conversationId: string) =>
+        canalDoDigitando.signalTyping({ tenantId: organizationId, conversationId }),
       batchSize: env.CRM_DRAIN_BATCH_SIZE,
       intervalMs: env.CRM_DRAIN_INTERVAL_MS,
       idleIntervalMs: env.CRM_DRAIN_IDLE_INTERVAL_MS,
