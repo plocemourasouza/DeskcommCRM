@@ -179,7 +179,8 @@ describe("case_reply_turn — re-entrada do agente pela resposta do humano", () 
 
     const opening = input.buildOpening({ previous: null, leadState: null, context: fakeLeadContext(), notesIndexBlock: "—" });
     expect(opening).toContain("cliente liberado no sistema X");
-    expect(opening).toContain("Repasse essa conclusão ao lead");
+    expect(opening).toContain("Escreva ao cliente só se houver novidade concreta");
+    expect(opening).toContain("não escreva ao cliente: abra um caso");
     expect(opening).toContain("send_message");
   });
 

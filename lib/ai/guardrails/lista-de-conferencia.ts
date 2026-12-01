@@ -92,6 +92,18 @@ export const CONFERENCIAS_DE_SAIDA: readonly ConferenciaDeSaida[] = [
      camada: null,
   },
   {
+    nome: "aviso_repetido_em_caso",
+    rotulo: "Não repetir aviso ao cliente quando um caso volta sem solução",
+    oQueProtege:
+      "Quando a equipe responde um caso e o assistente ainda não consegue concluir, ele abre outro " +
+      "caso para a equipe e não manda de novo ao cliente um \"está tudo encaminhado\".",
+    escolha: null,
+    porQueNaoSeDesliga:
+      "O cliente já foi avisado na primeira vez. Repetir o aviso a cada tentativa só enche a conversa " +
+      "dele de mensagens sem novidade. Regra fixa, sem custo.",
+    camada: null,
+  },
+  {
     nome: "lgpd",
     rotulo: "Respeitar dados apagados e a base legal",
     oQueProtege:

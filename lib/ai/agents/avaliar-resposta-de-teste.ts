@@ -55,6 +55,10 @@ export interface AvaliacaoDaRespostaDeTeste {
  */
 const NAO_AVALIAVEIS_SEM_TURNO: ReadonlyArray<{ gate: string; porque: string }> = [
   { gate: "stop", porque: "depende de o contato ter pedido para sair — não há contato real no teste" },
+  {
+    gate: "aviso_repetido_em_caso",
+    porque: "só vale quando a equipe responde um chamado e o assistente abre outro — o teste não responde chamados",
+  },
   { gate: "lgpd", porque: "depende da base legal registrada para o contato" },
   { gate: "pacing", porque: "depende de quantas mensagens o número já enviou hoje e do horário do envio" },
   { gate: "messaging_window", porque: "depende de quando o contato falou com você pela última vez" },

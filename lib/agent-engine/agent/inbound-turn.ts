@@ -3629,6 +3629,9 @@ async function executarTurnoDoAgente(
             casesEnabled: agentConfig?.casesEnabled ?? false,
             hasOpenCase,
             openedCaseThisTurn,
+            // Turno de resposta de caso: arma o `avisoRepetidoEmCasoGate` (não reavisar o
+            // cliente quando a resposta do caso termina em outro caso).
+            respostaDeCaso: liveJob().kind === 'case_reply_turn',
             // Nome(s) próprio(s) que o prompt do tenant usa pra retaguarda humana (ex.:
             // "Fulano") — o mesmo vocabulário que `matchesHandoffKeyword` já usa do lado
             // do CLIENTE, agora somado ao alvo genérico do `casePromiseGate` do lado do

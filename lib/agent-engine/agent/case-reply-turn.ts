@@ -118,7 +118,11 @@ export function buildCaseReplyOpeningMessage(
   const note = body?.trim() ?? '';
   const instructionBlock =
     action === 'resolved'
-      ? `O responsável concluiu o caso #${caseIdShort} com a nota: "${note}". Repasse essa conclusão ao lead de forma natural e encerre o assunto.`
+      ? `O responsável respondeu e concluiu o caso #${caseIdShort} com a nota: "${note}".\n` +
+        'A nota pode ser uma conclusão para o cliente ou uma instrução para você executar (por exemplo: marcar um horário, tentar de novo, enviar algo).\n' +
+        '- Se for instrução, execute com as suas ferramentas antes de qualquer mensagem.\n' +
+        '- Escreva ao cliente só se houver novidade concreta para ele: o que foi pedido ficou pronto, a resposta à pergunta dele ou algo que você precisa perguntar a ele. Nunca escreva só para dizer que está tudo encaminhado ou que a equipe vai retornar: ele já foi avisado.\n' +
+        '- Se não conseguir executar por um problema do nosso lado (uma ferramenta recusou ou deu erro), não escreva ao cliente: abra um caso dizendo, em palavras simples, o que tentou e o que a ferramenta respondeu.'
       : `Para avançar no caso #${caseIdShort}, o responsável interno precisa que você obtenha do cliente: "${note}". ` +
         `Pergunte ao lead de forma natural. Assim que tiver a resposta, chame a tool provide_case_update com case_id "${caseId}".`;
   return [
@@ -129,7 +133,7 @@ export function buildCaseReplyOpeningMessage(
     '',
     ...ritualBlocks(previous, leadState, context, notesIndexBlock, projeta),
     '',
-    'Repasse ao lead usando a tool send_message — NUNCA escreva a resposta como texto direto',
+    'Quando houver o que dizer ao cliente, use a tool send_message — NUNCA escreva a resposta como texto direto',
     '(texto fora de tool é descartado pelo runtime). Use get_lead_context se precisar reler o contexto.',
     'Houve avanço REAL no funil neste turno? Marque-o com update_lead_state (só o próximo estágio válido).',
     'Aprendeu algo durável sobre o lead? Salve com save_lead_note (a headline entra no índice de memória).',

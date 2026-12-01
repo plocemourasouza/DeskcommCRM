@@ -362,7 +362,10 @@ export const crmFindFreeSlots: McpToolDefinition<typeof horariosLivresShape> = {
         motivo: consulta.codigo,
         // A face do CLIENTE, nunca a do operador: `motivoParaOperador` nomeia
         // campo e pessoa, e o modelo repassa o que recebe (DECISÃO 20).
-        mensagem: consulta.motivoParaCliente,
+        mensagem:
+          consulta.codigo === "tipo_desconhecido"
+            ? ensinoDoTipoDesconhecido(String(input.event_type_slug ?? ""))
+            : consulta.motivoParaCliente,
       };
     }
 
@@ -587,6 +590,20 @@ export const crmListAppointments: McpToolDefinition<typeof listarShape> = {
 // escrito para o operador e pode nomear campo e pessoa (DECISÃO 20).
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Tipo de atendimento que não existe: o modelo inventou o nome. A recusa da consulta
+ * (`lib/agenda/consulta.ts`) manda "perguntar à pessoa que tipo ela quer" — certo para a
+ * tela pública, errado para o assistente, que tem `crm_list_event_types` e não deve
+ * perguntar ao cliente um nome interno. Medido em 29/11/2026: 15 chamadas com nomes
+ * inventados (demonstracao, reuniao, call, demo) antes de alguém dizer o nome certo.
+ */
+function ensinoDoTipoDesconhecido(nome: string): string {
+  return (
+    `não existe atendimento chamado "${nome}". Chame \`crm_list_event_types\` para ver os nomes ` +
+    "válidos e repita com um deles. Não invente nomes e não pergunte ao cliente o nome interno do atendimento."
+  );
+}
+
 /** O que o modelo ouve em cada recusa — e cada uma diz o que FAZER, não só o que não deu. */
 const ENSINO_POR_CODIGO: Record<string, string> = {
   agenda_horario_indisponivel:
@@ -744,7 +761,7 @@ export const crmBookAppointment: McpToolDefinition<typeof marcarShape> = {
         return {
           marcado: false,
           motivo: "tipo_desconhecido",
-          mensagem: `não existe atendimento chamado "${input.event_type_slug}". Pergunte que tipo de atendimento a pessoa quer.`,
+          mensagem: ensinoDoTipoDesconhecido(input.event_type_slug),
         };
       }
       if (input.guest_email !== undefined && !(await convidadoEhDaEquipe(ctx, input.guest_email))) {
@@ -950,7 +967,10 @@ export const crmFindAndBookAppointment: McpToolDefinition<typeof consultarEMarca
         horarios: [],
         motivo: consulta.codigo,
         // A face do CLIENTE, nunca a do operador (DECISÃO 20).
-        mensagem: consulta.motivoParaCliente,
+        mensagem:
+          consulta.codigo === "tipo_desconhecido"
+            ? ensinoDoTipoDesconhecido(String(input.event_type_slug ?? ""))
+            : consulta.motivoParaCliente,
       };
     }
 

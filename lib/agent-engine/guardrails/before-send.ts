@@ -203,6 +203,11 @@ export interface GateContext {
   hasOpenCase: boolean;
   openedCaseThisTurn: boolean;
   /**
+   * Este envio sai de um `case_reply_turn` (o responsável respondeu um caso). Arma o
+   * `avisoRepetidoEmCasoGate`. Ausente = no-op (todo outro caller segue igual).
+   */
+  respostaDeCaso?: boolean;
+  /**
    * Nome(s) próprio(s) que o PROMPT do tenant usa para a retaguarda humana (ex.:
    * "Fulano"), somados ao vocabulário genérico do `casePromiseGate`
    * (`detectHumanPromise`/`human-promise.ts`). Ausente/vazio = só os cargos
@@ -464,6 +469,37 @@ export const semanticPromiseGate: Gate = {
       reason: renderSemanticPromiseVeto(ctx.semanticPromise.suspectPhrase),
       // detail é LOGADO: só o rótulo da camada, nunca a frase (trecho da candidata — sem PII).
       detail: { promise_layer: 'semantic' },
+    };
+  },
+};
+
+/**
+ * Gate do AVISO REPETIDO EM RESPOSTA DE CASO (conversa de teste de 29/11/2026).
+ *
+ * Num `case_reply_turn` o responsável respondeu um caso e o agente volta a agir. Se o
+ * turno termina ABRINDO OUTRO caso, o agente não conseguiu concluir o que lhe pediram, e
+ * o cliente já foi avisado quando o primeiro caso foi aberto. Medido: 6 casos seguidos
+ * sobre a mesma agenda, cada um com um "tudo encaminhado" ao cliente, em 50 minutos, sem
+ * nenhuma novidade para ele. A falha era do nosso lado; quem precisa saber é a equipe, e
+ * ela fica sabendo pelo caso novo.
+ *
+ * Armado só pelo `send_message` do turno de resposta de caso (`respostaDeCaso`). Ausente =
+ * no-op. Não tem fail-safe que solte a frase: o silêncio é o desfecho certo, porque o
+ * cliente não está esperando resposta a uma pergunta dele e o caso novo garante que a
+ * equipe tem o próximo passo. Fica logo depois do `stop`: é regra fixa e barata, e vetar
+ * antes do pacing evita gastar espera com uma mensagem que não vai sair.
+ */
+export const avisoRepetidoEmCasoGate: Gate = {
+  name: 'aviso_repetido_em_caso',
+  evaluate: (ctx) => {
+    if (ctx.respostaDeCaso !== true || !ctx.openedCaseThisTurn) return { pass: true };
+    return {
+      pass: false,
+      code: 'aviso_repetido_em_caso',
+      reason:
+        'Não escreva ao cliente neste turno. Você respondeu a um caso da equipe e abriu outro ' +
+        'caso porque não conseguiu concluir: o cliente já foi avisado antes, e a equipe vai ' +
+        'tratar pelo caso novo. Encerre o turno sem mensagem ao cliente.',
     };
   },
 };
@@ -997,8 +1033,11 @@ const spinningGate: Gate = {
  * ferramenta que a comprove. Nasce DESARMADO (só o `send_message` do turno arma) e,
  * armado, em `observar` por padrão: a v10 não muda o destino de nenhum envio de quem
  * não pôs a organização em `bloquear` — muda o TRACE.
+ * v11 = insere `avisoRepetidoEmCasoGate` logo depois do `stop` — no turno de resposta de
+ * caso que termina abrindo outro caso, a mensagem ao cliente não sai (ele já foi avisado).
+ * Só o `send_message` do `case_reply_turn` arma; nos demais envios é no-op.
  */
-export const BEFORE_SEND_CHAIN_VERSION = 10;
+export const BEFORE_SEND_CHAIN_VERSION = 11;
 
 /**
  * Gate 6.3 — CONFERÊNCIA DE FATO (#2231): a afirmação de FATO da resposta
@@ -1057,6 +1096,7 @@ export const factualClaimGate: Gate = {
  */
 export const BEFORE_SEND_GATES: readonly Gate[] = [
   stopGate,
+  avisoRepetidoEmCasoGate,
   lgpdGate,
   pacingGate,
   messagingWindowGate,
@@ -1176,6 +1216,8 @@ export interface RunBeforeSendArgs {
   casesEnabled?: boolean;
   hasOpenCase?: boolean;
   openedCaseThisTurn?: boolean;
+  /** Ver `GateContext.respostaDeCaso`. Ausente = gate no-op. */
+  respostaDeCaso?: boolean;
   /** Ver `GateContext.humanPromiseExtraTargets`. Ausente = só cargos genéricos. */
   humanPromiseExtraTargets?: readonly string[];
   /**
@@ -1532,6 +1574,7 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
       casesEnabled: args.casesEnabled ?? false,
       hasOpenCase: args.hasOpenCase ?? false,
       openedCaseThisTurn: args.openedCaseThisTurn ?? false,
+      ...(args.respostaDeCaso === true ? { respostaDeCaso: true } : {}),
       ...(args.humanPromiseExtraTargets !== undefined
         ? { humanPromiseExtraTargets: args.humanPromiseExtraTargets }
         : {}),
