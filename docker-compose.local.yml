@@ -116,6 +116,10 @@ services:
       WHATSAPP_DEFAULT_ENGINE: NOWEB
       WAHA_DASHBOARD_ENABLED: "true"
       WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      # Midia recebida: pasta persistente e 1 h de vida. O padrao (180 s em /tmp) some antes das novas
+      # tentativas do media-persist, e a midia vira waha_media_404.
+      WHATSAPP_FILES_FOLDER: /app/.media
+      WHATSAPP_FILES_LIFETIME: "3600"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -143,6 +147,16 @@ services:
       waha:
         condition: service_started
 
+  # Transcricao de audio local (Whisper, compativel com /v1/audio/transcriptions). O audio do cliente
+  # nao sai do servidor. O app/worker usam TRANSCRIPTION_BASE_URL=http://transcricao:8000.
+  transcricao:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8010:8000"
+    volumes:
+      - whisper-cache:/home/ubuntu/.cache/huggingface/hub
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -165,5 +179,6 @@ services:
         condition: service_healthy
 
 volumes:
+  whisper-cache:
   waha-data:
   waha-media:
