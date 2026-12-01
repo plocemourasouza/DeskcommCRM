@@ -42,11 +42,18 @@ export function textoDoCompromisso({
   url: string | null;
   idioma: Idioma;
 }): string {
+  // Dia da semana + dia/mês + hora ("segunda-feira, 30/11, 14:00"): é como a
+  // pessoa fala de um compromisso. O ano e o fuso em formato técnico
+  // ("America/Sao_Paulo") só confundiam quem lia no WhatsApp.
   const quando = new Intl.DateTimeFormat(tagDeIdioma(idioma), {
-    dateStyle: "short",
-    timeStyle: "short",
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
     timeZone,
   }).format(new Date(startsAt));
+  const fuso = timeZone === "America/Sao_Paulo" ? traduzir("horário de Brasília", idioma) : timeZone;
 
   const abertura =
     motivo === "remarcado"
@@ -57,5 +64,5 @@ export function textoDoCompromisso({
         ? traduzir("Sua reunião está marcada para", idioma)
         : traduzir("Seu compromisso está marcado para", idioma);
   const link = url ? ` ${traduzir("Link do Google Meet:", idioma)} ${url}` : "";
-  return `${abertura} ${quando} (${timeZone}).${link}`;
+  return `${abertura} ${quando} (${fuso}).${link}`;
 }

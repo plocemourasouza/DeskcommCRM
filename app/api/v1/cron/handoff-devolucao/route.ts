@@ -43,6 +43,7 @@ import {
   type ConversaEmHandoff,
 } from "@/lib/escalacao/devolucao-automatica";
 import { devolverAtendimentoAoAgente } from "@/lib/escalacao/retomada";
+import { reenfileirarPendente, type ConversaParaRetomar } from "@/lib/escalacao/pendente-apos-pausa";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { autorizaCron } from "@/lib/auth/cron-auth";
@@ -141,7 +142,7 @@ export async function devolverHandoffsVencidos(
   const { data, error } = await admin
     .from("conversations")
     .select(
-      "id, organization_id, channel_session_id, status, assignee_kind, assigned_to_user_id, assigned_at, bot_silenced_until, last_handoff_at, last_outbound_at, status_changed_at",
+      "id, organization_id, contact_id, channel_session_id, status, assignee_kind, assigned_to_user_id, assigned_at, bot_silenced_until, last_handoff_at, last_outbound_at, status_changed_at",
     )
     .in("organization_id", orgIds)
     .in("status", ["open", "pending", "claimed", "ai_handling"])
@@ -168,6 +169,24 @@ export async function devolverHandoffsVencidos(
     );
     if (r.ok) {
       devolvidas++;
+      // A conversa voltou para a IA: se o cliente escreveu enquanto estava com
+      // a pessoa e ninguém respondeu, o turno nasce agora (pendente-apos-pausa.ts).
+      // Etapa ACESSÓRIA: falhar aqui não desfaz nem conta como falha da
+      // devolução, que já aconteceu — vira aviso no log.
+      try {
+        await reenfileirarPendente(admin, conversa as unknown as ConversaParaRetomar, {
+          requestId,
+          motivo: "devolucao_automatica_com_mensagem_pendente",
+          desdeIso: agora.toISOString(),
+          agora,
+        });
+      } catch (err) {
+        logger.warn("[handoff-devolucao] retomada da mensagem pendente falhou", {
+          conversation_id: conversa.id,
+          error: err instanceof Error ? err.message : String(err),
+          requestId,
+        });
+      }
       continue;
     }
     // `assignment_conflict` sai de QUATRO pontos de `devolverAtendimentoAoAgente`
@@ -208,6 +227,46 @@ export async function devolverHandoffsVencidos(
   return { organizacoes: prazoPorOrg.size, examinadas: conversas.length, devolvidas, falhas };
 }
 
+/**
+ * Pausa FINITA que venceu (resposta pelo celular, `atendimento-manual.ts`): a IA
+ * volta a poder responder, mas nada a acorda. Janela de 30 min sobre o tick de
+ * 5 min do cron; a repetição é barrada em `reenfileirarPendente` (despacho da
+ * mesma mensagem depois do fim da pausa). Só onde existe agente que atenda.
+ */
+export async function retomarPausasVencidas(
+  admin: SupabaseClient,
+  requestId: string,
+  agora: Date = new Date(),
+): Promise<{ examinadas: number; retomadas: number }> {
+  const desde = new Date(agora.getTime() - 30 * 60 * 1000).toISOString();
+  const { data, error } = await admin
+    .from("conversations")
+    .select("id, organization_id, contact_id, channel_session_id, bot_silenced_until")
+    .in("status", ["open", "pending", "claimed", "ai_handling"])
+    .eq("is_group", false)
+    .or("assignee_kind.is.null,assignee_kind.neq.user")
+    .is("assigned_to_user_id", null)
+    .lte("bot_silenced_until", agora.toISOString())
+    .gt("bot_silenced_until", desde)
+    .limit(SCAN_LIMIT);
+  if (error) throw new Error(`conversations (pausa vencida): ${error.message}`);
+  const conversas = (data ?? []) as Array<ConversaParaRetomar & { bot_silenced_until: string }>;
+  if (conversas.length === 0) return { examinadas: 0, retomadas: 0 };
+  const sessoes = await sessoesComAgente(admin, [...new Set(conversas.map((c) => c.organization_id))]);
+  let retomadas = 0;
+  for (const c of conversas) {
+    if (!c.channel_session_id || !sessoes.get(c.organization_id)?.has(c.channel_session_id)) continue;
+    const ok = await reenfileirarPendente(admin, c, {
+      requestId,
+      motivo: "pausa_venceu_com_mensagem_pendente",
+      desdeIso: c.bot_silenced_until,
+      agora,
+    });
+    if (ok) retomadas++;
+  }
+  return { examinadas: conversas.length, retomadas };
+}
+
 async function handle(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
 
@@ -224,6 +283,18 @@ async function handle(req: NextRequest): Promise<Response> {
       requestId,
     });
     return fail("internal_error", "Failed to scan conversations.", 500, { requestId });
+  }
+
+  // Pausa finita vencida com mensagem do cliente sem resposta. Falha aqui não
+  // derruba a devolução, que já aconteceu: fica no log.
+  try {
+    const pausas = await retomarPausasVencidas(createAdminClient(), requestId);
+    if (pausas.retomadas > 0) logger.info("[handoff-devolucao] pausas vencidas retomadas", { ...pausas, requestId });
+  } catch (err) {
+    logger.warn("[handoff-devolucao] varredura de pausas vencidas falhou", {
+      error: err instanceof Error ? err.message : String(err),
+      requestId,
+    });
   }
 
   // Cada devolução já audita por conversa (`ai.reactivated_by_agent`, dentro da

@@ -17,7 +17,15 @@ describe("o texto do compromisso", () => {
     expect(texto).not.toMatch(/link/i);
     expect(texto).not.toMatch(/meet/i);
     expect(texto).toMatch(/compromisso/i);
-    expect(texto).toContain("America/Sao_Paulo");
+    // Fuso de Brasília sai por extenso; o nome técnico confundia quem lia no WhatsApp.
+    expect(texto).toContain("horário de Brasília");
+    expect(texto).not.toContain("America/Sao_Paulo");
+    expect(texto).toMatch(/quinta-feira, 24\/09, 11:30/);
+  });
+
+  it("fuso que não é o de Brasília continua com o nome do fuso", () => {
+    const lisboa = textoDoCompromisso({ startsAt: EM, timeZone: "Europe/Lisbon", url: null, idioma: "pt-BR" });
+    expect(lisboa).toContain("(Europe/Lisbon)");
   });
 
   it("⛔ CONTROLE: COM link, o link continua saindo", () => {
