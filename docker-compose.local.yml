@@ -90,7 +90,7 @@ services:
         condition: service_healthy
 
   waha:
-    image: devlikeapro/waha:latest-2026.7.2
+    image: ${WAHA_IMAGE:-devlikeapro/waha:noweb-2026.10.1}
     restart: unless-stopped
     ports:
       # 127.0.0.1 e não 0.0.0.0: o dashboard do WAHA está ligado logo abaixo e
@@ -127,6 +127,21 @@ services:
       timeout: 5s
       retries: 5
       start_period: 40s
+
+  # A URL assinada da mídia de saída nasce de NEXT_PUBLIC_SUPABASE_URL
+  # (http://127.0.0.1:54321 no Supabase local), e quem a baixa é o WAHA — de
+  # dentro do contêiner, onde 127.0.0.1 é ele mesmo: ECONNREFUSED → waha_500, e
+  # nenhuma imagem/documento sai. Este sidecar divide a rede do WAHA e leva o
+  # 127.0.0.1:54321 dele ao Supabase do host. Só local: na VPS a URL pública é
+  # um domínio que o WAHA alcança.
+  waha-supabase-loopback:
+    image: alpine/socat:1.8.0.1
+    restart: unless-stopped
+    network_mode: "service:waha"
+    command: ["TCP-LISTEN:54321,fork,reuseaddr,bind=127.0.0.1", "TCP:host.docker.internal:54321"]
+    depends_on:
+      waha:
+        condition: service_started
 
   redis:
     image: redis:7-alpine
