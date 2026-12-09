@@ -28,6 +28,7 @@ import { createPool } from "@/lib/agent-engine/db/pool";
 import { env } from "@/lib/env";
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { deriveMediaText, type DeriveDeps } from "@/lib/messaging/media/derive";
+import { pdfComoImagens } from "@/lib/messaging/media/pdf-paginas-como-imagem";
 import { MARCADOR_NAO_LIDA, TIPOS_DERIVAVEIS } from "@/lib/messaging/media/derivable";
 import { deriveVideoText } from "@/lib/messaging/media/video-derive";
 import {
@@ -47,6 +48,8 @@ import { avaliarPedidosFalados } from "@/workers/media-derive-worker.pedidos";
 
 export const MEDIA_DERIVE_CONSUMER_KEY = "media_derive_v1";
 const DRAIN_MAX_ATTEMPTS = 5; // espelho de lib/event-log/drain.ts
+/** `PdfSoImagemNaoLidoError.name` (lib/messaging/media/derive.ts) — comparado pelo nome, ver o catch. */
+const PDF_SO_IMAGEM_NAO_LIDO = "PdfSoImagemNaoLidoError";
 
 // Lista compartilhada com o drain do turno — ver lib/messaging/media/derivable.ts.
 
@@ -463,6 +466,32 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
     return { consumer_key, status: "ok" };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
+    // ─── PDF escaneado que nem por imagem deu para ler: TERMINAL na 1ª ──────
+    //
+    // O arquivo não muda entre tentativas. Antes, o "sem texto" do extrator
+    // caía aqui como erro comum: 5 tentativas em ~30 min, `event_dead` crítico
+    // ("Uma tarefa automática parou de tentar") e, enquanto ele ficasse aberto,
+    // as mortes seguintes DE VERDADE não abriam aviso. Medido na instalação
+    // local (09/12): 10 eventos mortos assim desde 20/10, nenhum com defeito
+    // a consertar. Agora: `failed` + motivo, marcador para o agente, UM aviso
+    // `midia_nao_lida` que diz o que houve — e `ok` para o dreno.
+    //
+    // Pelo NOME, não por `instanceof`: as suítes que dublam `derive.ts` inteiro
+    // não exportam a classe, e um `instanceof undefined` lançaria aqui dentro
+    // do catch — o desfecho de TODA falha de derivação passaria a ser exceção.
+    if (err instanceof Error && err.name === PDF_SO_IMAGEM_NAO_LIDO) {
+      logger.warn("[media-derive] PDF só com imagem não lido", { message_id: msg.id, detail });
+      await markFailed(detail);
+      await avisarMidiaNaoLida(
+        msg.organization_id,
+        rotuloDoTipo,
+        detail,
+        "Do próximo turno em diante o agente sabe que recebeu um documento que não conseguiu ler, e responde avisando em vez de supor o que estava nele.",
+        undefined,
+        "Para que PDFs escaneados sejam lidos, a organização precisa de um modelo com visão em Agente de IA → Provedores; se o modelo já enxerga imagens, o motivo acima diz o que falhou no arquivo.",
+      );
+      return { consumer_key, status: "ok", detail: "pdf_so_imagem_nao_lido" };
+    }
     if (row.attempts >= DRAIN_MAX_ATTEMPTS - 1) {
       logger.error("[media-derive] failed permanently", { message_id: msg.id, detail });
       await markFailed(
@@ -636,7 +665,7 @@ function buildDeriveDeps(
       return true;
     }
   };
-  const describeImage: DeriveDeps["describeImage"] = async (buffer, mime) => {
+  const describeImage: DeriveDeps["describeImage"] = async (buffer, mime, instrucao) => {
     // ⚠️ A resposta é resolvida AQUI, não na montagem das deps, porque num
     // roteador ela depende do catálogo e a consulta é assíncrona. Antes disto
     // a pergunta ia direto ao registro, que num roteador responde pelo prefixo
@@ -760,7 +789,14 @@ function buildDeriveDeps(
           {
             role: "user",
             content: [
-              { type: "text", text: "Descreva objetivamente esta imagem em 1-2 frases, em português, para um atendente de vendas entender o que o cliente enviou." },
+              {
+                type: "text",
+                // A página de PDF escaneado chega com a instrução dela (transcrever,
+                // não descrever) — ver `instrucaoDaPaginaDoPdf` em derive.ts.
+                text:
+                  instrucao ??
+                  "Descreva objetivamente esta imagem em 1-2 frases, em português, para um atendente de vendas entender o que o cliente enviou.",
+              },
               // AI SDK v7: file part com mediaType (o antigo image part é deprecated).
               { type: "file", data: buffer, mediaType: mime.split(";")[0]! },
             ],
@@ -891,6 +927,10 @@ function buildDeriveDeps(
     transcriber,
     describeImage,
     extractPdf: extractPdfText,
+    // PDF escaneado: as páginas viram imagem e passam pela MESMA `describeImage`
+    // — com as mesmas recusas (modelo sem visão, endereço, teto de gasto) e o
+    // mesmo registro de custo em `llm_calls`. Nenhum caminho novo até o provedor.
+    pdfComoImagens: (buffer) => pdfComoImagens(buffer),
     // Onda 3.1: vídeo → ffmpeg (áudio+frames) reusando transcrição e visão da org.
     deriveVideo: (buffer) => deriveVideoText(buffer, { transcriber, describeImage }),
   };

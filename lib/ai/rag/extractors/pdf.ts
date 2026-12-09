@@ -248,7 +248,12 @@ try {
 }
 `;
 
-function urlDoPdfjs(): string {
+/**
+ * Exportada para a leitura de PDF escaneado por imagem
+ * (`lib/messaging/media/pdf-paginas-como-imagem.ts`), que roda o MESMO pdfjs
+ * num filho pelo mesmo motivo — uma resolução só do pacote, não duas.
+ */
+export function urlDoPdfjs(): string {
   // `require.resolve` a partir DESTE arquivo: sob o tsx o worker é CJS e
   // `__filename` existe; o filho recebe a URL pronta e não resolve nada.
   return pathToFileURL(createRequire(__filename).resolve(PDFJS_LEGACY)).href;
@@ -348,7 +353,16 @@ async function extrairEmProcessoAParte(
 
   const texto = resposta.texto ?? "";
   if (texto.length === 0) {
-    throw new PdfExtractError("pdfjs-dist extracted no text (possibly image-only PDF)");
+    // O `motivo` tem de sair IGUAL ao de `extrairEmProcesso`. Sem ele, o PDF
+    // escaneado lido pelo worker (que roda sob o `tsx`, então SEMPRE por aqui)
+    // virava `falha` — e quem decide pelo motivo (a leitura por imagem em
+    // `lib/messaging/media/derive.ts`, o log de infraestrutura da ingestão)
+    // tratava conteúdo como defeito: 5 tentativas, evento morto, aviso crítico.
+    throw new PdfExtractError(
+      "pdfjs-dist extracted no text (possibly image-only PDF)",
+      undefined,
+      "sem_texto",
+    );
   }
   return texto;
 }

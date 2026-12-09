@@ -110,6 +110,7 @@ vi.mock("@/lib/agent-engine/edge/llm/credentials", () => ({
 
 import { deriveMessageMedia, MARCADOR_NAO_LIDA } from "@/workers/media-derive-worker";
 import { deriveMediaText } from "@/lib/messaging/media/derive";
+import type * as DeriveDeVerdade from "@/lib/messaging/media/derive";
 import { DETALHE_TECNICO } from "@/lib/event-log/aviso-de-evento-morto";
 import { resolveOrgLlmConfig, type OrgLlmConfig } from "@/lib/agent-engine/edge/llm/credentials";
 
@@ -329,6 +330,57 @@ describe("deriveMessageMedia", () => {
 
     it("derivação que dá certo não avisa nada (controle)", async () => {
       await deriveMessageMedia(eventRow(4));
+      expect(inboxInsertMock).not.toHaveBeenCalled();
+    });
+  });
+
+  /**
+   * PDF escaneado que nem por imagem deu para ler é TERMINAL na 1ª tentativa.
+   *
+   * Medido na instalação local (09/12/2026): o "sem texto" caía no catch
+   * genérico, 5 tentativas, evento morto — e o `event_dead` crítico aberto
+   * ("Uma tarefa automática parou de tentar") calava as mortes seguintes da
+   * família. O arquivo não muda entre tentativas: repetir não lê nada.
+   */
+  describe("PDF só com imagem que não deu para ler", () => {
+    async function erroTerminal(mensagem: string): Promise<Error> {
+      const real = await vi.importActual<typeof DeriveDeVerdade>("@/lib/messaging/media/derive");
+      return new real.PdfSoImagemNaoLidoError(mensagem);
+    }
+
+    it("na PRIMEIRA tentativa: `ok` para o dreno, `failed` + motivo + marcador, e avisa", async () => {
+      messageRow.type = "document";
+      messageRow.media_mime = "application/pdf";
+      const motivo =
+        "o PDF não tem texto selecionável (é escaneado ou só imagem) e não consegui transformar as páginas em imagem: x";
+      vi.mocked(deriveMediaText).mockRejectedValue(await erroTerminal(motivo));
+
+      const r = await deriveMessageMedia(eventRow(0));
+
+      expect(r.status, "devolver `error` faria o dreno tentar 5 vezes e matar o evento").toBe("ok");
+      expect(updateEqMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          media_derived_text: MARCADOR_NAO_LIDA,
+          media_derived_status: "failed",
+          metadata: expect.objectContaining({ media_derived_motivo: motivo }),
+        }),
+      );
+      expect(inboxInsertMock).toHaveBeenCalledTimes(1);
+      const aviso = inboxInsertMock.mock.calls[0]![0] as Record<string, unknown>;
+      expect(aviso).toMatchObject({ kind: "midia_nao_lida", severity: "warn" });
+      expect(String(aviso.title)).toContain("documento");
+      expect(String(aviso.body)).toContain("escaneado");
+      expect(String(aviso.body)).toContain("modelo com visão");
+    });
+
+    it("erro comum de PDF continua retentável: na 1ª tentativa devolve `error` e não avisa (controle)", async () => {
+      messageRow.type = "document";
+      messageRow.media_mime = "application/pdf";
+      vi.mocked(deriveMediaText).mockRejectedValue(new Error("pdfjs-dist failed to extract text from the PDF"));
+
+      const r = await deriveMessageMedia(eventRow(0));
+
+      expect(r.status).toBe("error");
       expect(inboxInsertMock).not.toHaveBeenCalled();
     });
   });
