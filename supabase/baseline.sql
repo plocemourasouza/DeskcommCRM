@@ -100449,8 +100449,8 @@ do $f$ begin perform public.fn_normalizar_posse_do_public(); end $f$;
 
 notify pgrst, 'reload schema';
 
--- ==== oSystems (fork): marca/aparencia reaplicada DEPOIS do upstream (sync 2026-12-12; migrations 9698-9702) ====
--- ---- raio e barra lateral da marca (migration 9699) ----
+-- ==== oSystems (fork): marca/aparencia reaplicada DEPOIS do upstream (sync 2026-12-12; migrations 9703-9707) ====
+-- ---- raio e barra lateral da marca (migration 9704) ----
 alter table public.platform_branding
   add column if not exists raio text not null default 'padrao';
 alter table public.platform_branding
@@ -100472,7 +100472,7 @@ alter table public.platform_branding
 alter table public.platform_branding
   add constraint platform_branding_barra_lateral check (barra_lateral in ('padrao', 'escura'));
 
--- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9698,
+-- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9703,
 -- neutros). O corpo e identico, mais: (1) validacao de `raio`/`barra_lateral`
 -- (valor do vocabulario ou JSON null) e (2) a funcao SUBSTITUI o objeto
 -- `branding` inteiro, entao as duas chaves entram na preservacao que ja existe
@@ -100591,7 +100591,7 @@ revoke execute on function public.fn_definir_marca_da_organizacao(uuid, uuid, js
 grant  execute on function public.fn_definir_marca_da_organizacao(uuid, uuid, jsonb) to service_role;
 notify pgrst, 'reload schema';
 
--- ---- densidade da marca (migration 9700) ----
+-- ---- densidade da marca (migration 9705) ----
 alter table public.platform_branding
   add column if not exists densidade text not null default 'aerada';
 
@@ -100605,7 +100605,7 @@ alter table public.platform_branding
 alter table public.platform_branding
   add constraint platform_branding_densidade check (densidade in ('aerada', 'equilibrada', 'compacta'));
 
--- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9699,
+-- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9704,
 -- raio e barra lateral). O corpo e identico, mais a chave `densidade`: validacao
 -- (valor do vocabulario ou JSON null) e preservacao (enviada = manda, null =
 -- apaga, ausente = mantem a gravada).
@@ -100735,7 +100735,7 @@ revoke execute on function public.fn_definir_marca_da_organizacao(uuid, uuid, js
 grant  execute on function public.fn_definir_marca_da_organizacao(uuid, uuid, jsonb) to service_role;
 notify pgrst, 'reload schema';
 
--- ---- fonte da marca (migration 9701) ----
+-- ---- fonte da marca (migration 9706) ----
 alter table public.platform_branding
   add column if not exists fonte text not null default 'atkinson';
 
@@ -100749,7 +100749,7 @@ alter table public.platform_branding
 alter table public.platform_branding
   add constraint platform_branding_fonte check (fonte in ('atkinson', 'manrope', 'jakarta', 'plex-sans', 'bricolage', 'fraunces', 'source-serif'));
 
--- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9700,
+-- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9705,
 -- raio, barra lateral e densidade). O corpo e identico, mais a chave `fonte`: validacao
 -- (valor do vocabulario ou JSON null) e preservacao (enviada = manda, null =
 -- apaga, ausente = mantem a gravada).
@@ -100891,7 +100891,7 @@ revoke execute on function public.fn_definir_marca_da_organizacao(uuid, uuid, js
 grant  execute on function public.fn_definir_marca_da_organizacao(uuid, uuid, jsonb) to service_role;
 notify pgrst, 'reload schema';
 
--- ---- marca: cores do tema (migration 9702) ----
+-- ---- marca: cores do tema (migration 9707) ----
 alter table public.platform_branding
   add column if not exists cores jsonb not null default '{}'::jsonb;
 
@@ -100905,7 +100905,7 @@ alter table public.platform_branding
 alter table public.platform_branding
   add constraint platform_branding_cores check (jsonb_typeof(cores) = 'object');
 
--- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9701,
+-- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9706,
 -- fonte). O corpo e identico, mais a chave `cores`: validacao (objeto com
 -- claro/escuro, tokens fechados, hex minusculo, ou JSON null) e preservacao
 -- (enviada = manda, null = apaga, ausente = mantem a gravada).

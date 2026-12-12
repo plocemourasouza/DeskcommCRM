@@ -1,23 +1,23 @@
--- manifest: **Aparencia da marca: densidade dos controles (aerada, equilibrada, compacta).** Coluna platform_branding.densidade (CHECK de conjunto, default aerada = visual de hoje) e validacao + preservacao de settings.branding.densidade em fn_definir_marca_da_organizacao.
--- 9700: densidade da marca (platform_branding.densidade + chave na RPC da organizacao)
+-- manifest: **Aparencia da marca: fonte da interface (atkinson, manrope, jakarta, plex-sans, bricolage, fraunces, source-serif).** Coluna platform_branding.fonte (CHECK de conjunto, default atkinson = a fonte de hoje) e validacao + preservacao de settings.branding.fonte em fn_definir_marca_da_organizacao.
+-- 9706: fonte da marca (platform_branding.fonte + chave na RPC da organizacao)
 --
--- Aditiva e idempotente; linhas existentes ficam 'aerada'. Espelhada no apendice do baseline.sql.
+-- Aditiva e idempotente; linhas existentes ficam 'atkinson'. Espelhada no apendice do baseline.sql.
 
 alter table public.platform_branding
-  add column if not exists densidade text not null default 'aerada';
+  add column if not exists fonte text not null default 'atkinson';
 
-comment on column public.platform_branding.densidade is
-  'Densidade dos controles da instalacao: aerada (o visual de sempre), equilibrada ou compacta. Vocabulario fechado no CHECK; a organizacao pode sobrepor em settings.branding.densidade. Linhas antigas nascem aerada.';
+comment on column public.platform_branding.fonte is
+  'Fonte da interface da instalacao: atkinson (a de sempre), manrope, jakarta, plex-sans, bricolage, fraunces ou source-serif. Vocabulario fechado no CHECK; a organizacao pode sobrepor em settings.branding.fonte. Linhas antigas nascem atkinson.';
 
--- drop + add: torna a REGRA idempotente. O default 'aerada' garante que nenhuma
+-- drop + add: torna a REGRA idempotente. O default 'atkinson' garante que nenhuma
 -- linha existente viole o CHECK.
 alter table public.platform_branding
-  drop constraint if exists platform_branding_densidade;
+  drop constraint if exists platform_branding_fonte;
 alter table public.platform_branding
-  add constraint platform_branding_densidade check (densidade in ('aerada', 'equilibrada', 'compacta'));
+  add constraint platform_branding_fonte check (fonte in ('atkinson', 'manrope', 'jakarta', 'plex-sans', 'bricolage', 'fraunces', 'source-serif'));
 
--- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9699,
--- raio e barra lateral). O corpo e identico, mais a chave `densidade`: validacao
+-- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9705,
+-- raio, barra lateral e densidade). O corpo e identico, mais a chave `fonte`: validacao
 -- (valor do vocabulario ou JSON null) e preservacao (enviada = manda, null =
 -- apaga, ausente = mantem a gravada).
 create or replace function public.fn_definir_marca_da_organizacao(
@@ -82,6 +82,15 @@ begin
       using errcode = '22023';
   end if;
 
+  if not v_limpar and p_marca ? 'fonte'
+     and jsonb_typeof(p_marca -> 'fonte') <> 'null'
+     and (jsonb_typeof(p_marca -> 'fonte') <> 'string'
+          or (p_marca ->> 'fonte') not in ('atkinson', 'manrope', 'jakarta', 'plex-sans', 'bricolage', 'fraunces', 'source-serif'))
+  then
+    raise exception 'marca_da_organizacao_fonte_invalida'
+      using errcode = '22023';
+  end if;
+
   if not v_limpar and p_marca ? 'densidade'
      and jsonb_typeof(p_marca -> 'densidade') <> 'null'
      and (jsonb_typeof(p_marca -> 'densidade') <> 'string'
@@ -118,7 +127,7 @@ begin
        else jsonb_set(
        coalesce(o.settings, '{}'::jsonb), '{branding}',
        (case when v_limpar then '{}'::jsonb
-             else p_marca - 'logo_path' - 'logo_dark_path' - 'raio' - 'barra_lateral' - 'densidade' end)
+             else p_marca - 'logo_path' - 'logo_dark_path' - 'raio' - 'barra_lateral' - 'densidade' - 'fonte' end)
        || jsonb_strip_nulls(jsonb_build_object(
          'logo_path', o.settings #> '{branding,logo_path}',
          'logo_dark_path', o.settings #> '{branding,logo_dark_path}',
@@ -133,7 +142,10 @@ begin
                                else o.settings #> '{branding,barra_lateral}' end,
          'densidade', case when v_limpar then null
                            when p_marca ? 'densidade' then p_marca -> 'densidade'
-                           else o.settings #> '{branding,densidade}' end
+                           else o.settings #> '{branding,densidade}' end,
+         'fonte', case when v_limpar then null
+                       when p_marca ? 'fonte' then p_marca -> 'fonte'
+                       else o.settings #> '{branding,fonte}' end
        )), true) end
    where o.id = p_org;
 

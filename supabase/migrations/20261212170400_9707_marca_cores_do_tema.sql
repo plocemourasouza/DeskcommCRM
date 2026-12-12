@@ -1,34 +1,25 @@
--- manifest: **Aparencia da marca: raio dos cantos (suave, padrao, arredondado) e barra lateral (padrao, escura).** Colunas platform_branding.raio e .barra_lateral (CHECK de conjunto, default padrao = visual de hoje) e validacao + preservacao de settings.branding.raio/.barra_lateral em fn_definir_marca_da_organizacao.
--- 9699: aparencia da marca (platform_branding.raio/.barra_lateral + chaves na RPC da organizacao)
+-- manifest: **Aparencia da marca: cores do tema (variaveis de cor claro/escuro editaveis).** Coluna platform_branding.cores (jsonb objeto, default {}) e validacao + preservacao de settings.branding.cores em fn_definir_marca_da_organizacao (20 tokens fechados, hex minusculo).
+-- 9707: cores do tema da marca (platform_branding.cores + chave na RPC da organizacao)
 --
--- Aditiva e idempotente; linhas existentes ficam 'padrao'. Espelhada no apendice do baseline.sql.
+-- Aditiva e idempotente; linhas existentes ficam '{}'. Espelhada no apendice do baseline.sql.
 
 alter table public.platform_branding
-  add column if not exists raio text not null default 'padrao';
-alter table public.platform_branding
-  add column if not exists barra_lateral text not null default 'padrao';
+  add column if not exists cores jsonb not null default '{}'::jsonb;
 
-comment on column public.platform_branding.raio is
-  'Raio dos cantos da instalacao: suave, padrao (o visual de sempre) ou arredondado. Vocabulario fechado no CHECK; a organizacao pode sobrepor em settings.branding.raio. Linhas antigas nascem padrao.';
-comment on column public.platform_branding.barra_lateral is
-  'Barra lateral da instalacao: padrao (acompanha o tema) ou escura (sempre escura). Vocabulario fechado no CHECK; a organizacao pode sobrepor em settings.branding.barra_lateral. Linhas antigas nascem padrao.';
+comment on column public.platform_branding.cores is
+  'Cores do tema da instalacao: { claro?: {token: #rrggbb}, escuro?: {...} }, tokens de vocabulario fechado (validado no app); a organizacao pode sobrepor em settings.branding.cores. Linhas antigas nascem {} (tema de fabrica).';
 
--- drop + add: torna a REGRA idempotente. O default 'padrao' garante que nenhuma
+-- drop + add: torna a REGRA idempotente. O default '{}' garante que nenhuma
 -- linha existente viole o CHECK.
 alter table public.platform_branding
-  drop constraint if exists platform_branding_raio;
+  drop constraint if exists platform_branding_cores;
 alter table public.platform_branding
-  add constraint platform_branding_raio check (raio in ('suave', 'padrao', 'arredondado'));
-alter table public.platform_branding
-  drop constraint if exists platform_branding_barra_lateral;
-alter table public.platform_branding
-  add constraint platform_branding_barra_lateral check (barra_lateral in ('padrao', 'escura'));
+  add constraint platform_branding_cores check (jsonb_typeof(cores) = 'object');
 
--- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9698,
--- neutros). O corpo e identico, mais: (1) validacao de `raio`/`barra_lateral`
--- (valor do vocabulario ou JSON null) e (2) a funcao SUBSTITUI o objeto
--- `branding` inteiro, entao as duas chaves entram na preservacao que ja existe
--- para os logos: enviada = manda, ausente = mantem a gravada.
+-- Forward-fix de fn_definir_marca_da_organizacao (ultima definicao: a da 9706,
+-- fonte). O corpo e identico, mais a chave `cores`: validacao (objeto com
+-- claro/escuro, tokens fechados, hex minusculo, ou JSON null) e preservacao
+-- (enviada = manda, null = apaga, ausente = mantem a gravada).
 create or replace function public.fn_definir_marca_da_organizacao(
   p_org   uuid,
   p_actor uuid,
@@ -91,6 +82,55 @@ begin
       using errcode = '22023';
   end if;
 
+  if not v_limpar and p_marca ? 'fonte'
+     and jsonb_typeof(p_marca -> 'fonte') <> 'null'
+     and (jsonb_typeof(p_marca -> 'fonte') <> 'string'
+          or (p_marca ->> 'fonte') not in ('atkinson', 'manrope', 'jakarta', 'plex-sans', 'bricolage', 'fraunces', 'source-serif'))
+  then
+    raise exception 'marca_da_organizacao_fonte_invalida'
+      using errcode = '22023';
+  end if;
+
+  if not v_limpar and p_marca ? 'densidade'
+     and jsonb_typeof(p_marca -> 'densidade') <> 'null'
+     and (jsonb_typeof(p_marca -> 'densidade') <> 'string'
+          or (p_marca ->> 'densidade') not in ('aerada', 'equilibrada', 'compacta'))
+  then
+    raise exception 'marca_da_organizacao_densidade_invalida'
+      using errcode = '22023';
+  end if;
+
+  -- cores: objeto { claro?, escuro? } de objetos { token: '#rrggbb' }, tokens de
+  -- vocabulario fechado; JSON null = "herde" (apaga a chave). Aninhado em ifs
+  -- porque jsonb_each estoura em nao-objeto e o SQL nao garante curto-circuito.
+  if not v_limpar and p_marca ? 'cores'
+     and jsonb_typeof(p_marca -> 'cores') <> 'null'
+  then
+    if jsonb_typeof(p_marca -> 'cores') <> 'object' then
+      raise exception 'marca_da_organizacao_cores_invalidas'
+        using errcode = '22023';
+    end if;
+    if exists (
+         select 1 from jsonb_each(p_marca -> 'cores') t(k, v)
+          where t.k not in ('claro', 'escuro') or jsonb_typeof(t.v) <> 'object'
+       )
+       or exists (
+         select 1
+           from jsonb_each(p_marca -> 'cores') t(k, v),
+                jsonb_each(case when jsonb_typeof(t.v) = 'object' then t.v else '{}'::jsonb end) i(ik, iv)
+          where i.ik not in ('bg', 'surface', 'surface-elevated', 'text', 'text-muted', 'text-subtle',
+                             'border', 'border-strong', 'success', 'success-bg', 'success-fg',
+                             'warning', 'warning-bg', 'warning-fg', 'error', 'error-bg', 'error-fg',
+                             'info', 'info-bg', 'info-fg')
+             or jsonb_typeof(i.iv) <> 'string'
+             or (i.iv #>> '{}') !~ '^#[0-9a-f]{6}$'
+       )
+    then
+      raise exception 'marca_da_organizacao_cores_invalidas'
+        using errcode = '22023';
+    end if;
+  end if;
+
   if not exists (
        select 1 from public.user_organizations uo
         where uo.user_id = p_actor
@@ -118,7 +158,7 @@ begin
        else jsonb_set(
        coalesce(o.settings, '{}'::jsonb), '{branding}',
        (case when v_limpar then '{}'::jsonb
-             else p_marca - 'logo_path' - 'logo_dark_path' - 'raio' - 'barra_lateral' end)
+             else p_marca - 'logo_path' - 'logo_dark_path' - 'raio' - 'barra_lateral' - 'densidade' - 'fonte' - 'cores' end)
        || jsonb_strip_nulls(jsonb_build_object(
          'logo_path', o.settings #> '{branding,logo_path}',
          'logo_dark_path', o.settings #> '{branding,logo_dark_path}',
@@ -130,7 +170,16 @@ begin
                       else o.settings #> '{branding,raio}' end,
          'barra_lateral', case when v_limpar then null
                                when p_marca ? 'barra_lateral' then p_marca -> 'barra_lateral'
-                               else o.settings #> '{branding,barra_lateral}' end
+                               else o.settings #> '{branding,barra_lateral}' end,
+         'densidade', case when v_limpar then null
+                           when p_marca ? 'densidade' then p_marca -> 'densidade'
+                           else o.settings #> '{branding,densidade}' end,
+         'fonte', case when v_limpar then null
+                       when p_marca ? 'fonte' then p_marca -> 'fonte'
+                       else o.settings #> '{branding,fonte}' end,
+         'cores', case when v_limpar then null
+                       when p_marca ? 'cores' then p_marca -> 'cores'
+                       else o.settings #> '{branding,cores}' end
        )), true) end
    where o.id = p_org;
 

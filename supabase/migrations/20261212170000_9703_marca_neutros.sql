@@ -1,5 +1,5 @@
 -- manifest: **Neutros da marca: a instalacao e a organizacao escolhem quente, cinza ou frio.** Coluna platform_branding.neutros (CHECK de conjunto, default quente = visual de hoje) e validacao de settings.branding.neutros em fn_definir_marca_da_organizacao.
--- 9698: paleta de neutros da marca (platform_branding.neutros + allowlist na RPC da organizacao)
+-- 9703: paleta de neutros da marca (platform_branding.neutros + allowlist na RPC da organizacao)
 --
 -- Aditiva e idempotente; linhas existentes ficam 'quente'. Espelhada no apendice do baseline.sql.
 
