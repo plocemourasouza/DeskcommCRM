@@ -43,6 +43,10 @@ import type { ModuloDaLateral } from "@/lib/inbox/modulos-da-lateral";
 import type { AbaDaPessoa } from "@/lib/inbox/abas-da-inbox";
 import type { Message as ConversationMensagem } from "@/lib/types/messaging";
 import { InboxKeyboardShortcuts } from "./InboxKeyboardShortcuts";
+// oSystems (fork): vidro, troca suave e comandos da paleta — components/osystems/.
+import { useVidroDaInbox } from "@/components/osystems/useVidroDaInbox";
+import { useTrocaSuave } from "@/components/osystems/useTrocaSuave";
+import { useComandosDaInbox } from "@/components/osystems/useComandosDaInbox";
 
 import { ShortcutsHelpDialog } from "./ShortcutsHelpDialog";
 import { EncaminharDialog } from "./EncaminharDialog";
@@ -1127,6 +1131,21 @@ function InboxNoEscopo({
   // Em 1280 isso dá 424px de conversa em vez de 372 — 54px de folga sobre o
   // piso do composer (370px), em vez dos 2px que a versão de uma faixa só
   // deixava. Margem de 2px não é margem, é sorte.
+  // oSystems (fork): ver components/osystems/ e app/osystems/osystems.css.
+  const { vidro } = useVidroDaInbox();
+  const trocando = useTrocaSuave(selectedId);
+  const conversasDaPaleta = useMemo(
+    () =>
+      conversasDaLista.map((c) => ({
+        id: c.id,
+        nome: c.contacts?.name || c.contacts?.display_name || c.contacts?.phone_number || t("Conversa"),
+      })),
+    [conversasDaLista, t],
+  );
+  useComandosDaInbox(
+    { alternarPainel: alternarPainelDoContato, abrirConversa: handleSelect, rotuloSugerir: t("Sugerir resposta") },
+    conversasDaPaleta,
+  );
   return (
     <OpenConversationProvider conversationId={selectedId}>
     {/* #5469: a cor de cada número nasce UMA vez por tela (aqui) e desce por
@@ -1134,6 +1153,8 @@ function InboxNoEscopo({
     <CoresDosCanaisProvider>
     <div
       ref={gradeRef}
+      data-osys-inbox=""
+      data-osys-vidro={vidro ? "" : undefined}
       className={cn(
         "grid relative h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] w-full grid-cols-1 md:grid-cols-[300px_1fr]",
         // Recolhido (issue #3004), a terceira trilha vira o trilho estreito do
@@ -1298,6 +1319,7 @@ function InboxNoEscopo({
         ref={conversaRef}
         coluna="conversa"
         data-teclado-aberto={tecladoAberto ? "" : undefined}
+        data-osys-trocando={trocando ? "" : undefined}
         /* `h-full min-h-0 min-w-0` fica escrito AQUI, e não só no
            `ColunaDaInbox` (#5472): é a coluna que o #1802 aponta, e a régua de
            `tests/unit/inbox-texto-longo-nao-empurra-a-coluna.test.ts` lê este
@@ -1546,6 +1568,7 @@ function InboxNoEscopo({
       <ColunaDaInbox
         coluna="ficha"
         data-testid="ficha-em-coluna"
+        data-osys-trocando={trocando ? "" : undefined}
         className="hidden min-w-0 xl:block"
       >
         {!recuperando && <CRMSidePanel

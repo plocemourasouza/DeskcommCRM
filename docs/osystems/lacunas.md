@@ -1,0 +1,42 @@
+# Fase 61 — lacunas do layout oSystems (para o Paulo decidir)
+
+Regra: só reestilizar o que EXISTE. Conferido item a item contra o produto (upstream de 12/12 + o nosso).
+Quase tudo do arquivo de instruções já existe no produto; o vidro foi aplicado sobre as peças reais.
+
+## Mapeado para o que existe (nenhuma funcionalidade nova)
+| Item do arquivo | No produto |
+|---|---|
+| Sidebar (Atendimento, CRM, Agente de IA, Canais, Análise; "Ver tudo em …") | o menu do produto (`lib/navigation/catalogo.ts`): Inbox, Radar, Agenda, Respostas rápidas, Funis, Contatos, Tarefas, Agentes, Follow-ups, Casos, Conexões, Webhooks, Desempenho, Meta Ads, Atividades, Configurações — todos existem; a ORDEM e os grupos são os do produto (não reordenados) |
+| Recolher a sidebar (220 ↔ 60 px) | o recolher que já existe (trilho de 64 px) |
+| Busca global "Buscar… ⌘K" no centro do topo | `SearchTrigger` + Command Palette existentes |
+| Notificações com ponto, idioma "PT", avatar | sino, seletor de idioma e menu do usuário existentes |
+| Botão de fundo ambiente (Quente/Escuro/Aurora) | NOVO só como estilo: `SeletorDeAmbiente` (+ "Padrão" = visual de sempre) |
+| Fila: Iniciar conversa, busca, Não lidos/Grupos, etiquetas/atendentes, abas com contagem, Selecionar todas | `InboxFilters`, `BotaoIniciarConversa`, `BarraDeAcoesEmLote` existentes |
+| Abas "Automático 56, Fila, Minhas, Todas 164, Fechadas 108, Arquivadas" | as abas do produto (também Pessoal); contagens com `tabular-nums` |
+| Cabeçalho do chat: Assumir, Transferir, Lembrar, Fechar, Arquivar, Marcar como pessoal | `ConversationHeader` existente |
+| Faixa "Assistência do agente" + "Sugerir resposta" | existente no compositor; a paleta (Ctrl/Cmd+K) ganhou "Sugerir resposta" |
+| Composer Responder / Nota interna, anexo, emoji, enviar | existente; Nota interna ganhou o tom Areia |
+| Painel CRM recolhível ("« Recolher" / "CRM »") | o recolher do painel do contato (#3004) existente; Ctrl/Cmd+K também alterna |
+| Card Contato (claro), Marcar compromisso, Tags do contato, Novo Lead, Ver contato | `CRMSidePanel` seção `inbox-contato` (agora o cartão claro) |
+| Sobre a empresa + "Enriquecer com IA" | existente (`LeadEnrichment`) |
+| Tags da conversa + sugestões | `ConversationTagsEditor` existente (as sugestões são as do produto, não a lista fixa do arquivo) |
+| Demandas abertas + "Encerrar demanda" | seção `inbox-demandas` existente |
+| Tarefas + "+ Nova tarefa" | `NovaTarefaDaConversa`/checklist existentes |
+| Memória do contato | seção `inbox-memoria` existente |
+| "Leads recentes" com etapa do funil, "Abrir no funil", "Levar para outro funil" | a seção de NEGÓCIOS do painel (mesmas ações, nome do produto) |
+| `ResizablePanelGroup` | as divisórias arrastáveis do produto (#2579) já fazem isso |
+
+## Fica FORA (decisão do Paulo)
+1. **Símbolo vetorial "em vidro azul cobalto" e wordmark oSystems**: o produto mostra o logo da MARCA
+   (Configurações › Marca). Não criei arte nova; para o símbolo oSystems, subir o arquivo do logo lá.
+2. **Card do contato "com opção de alternar para escuro"**: não existe hoje; pede uma preferência nova
+   por usuário. Proposta: fazer depois, se quiser.
+3. **Pílulas de sugestão fixas** (`+ devolução`, `+ dúvida`, `+ elogio`…): o produto sugere as etiquetas
+   que a organização usa; uma lista fixa seria funcionalidade nova. Mantidas as do produto.
+4. **Reorganizar o menu nos grupos exatos do arquivo**: o menu é do produto e muda no upstream quase
+   todo dia; reordenar aqui geraria conflito a cada sync. Mantida a ordem do produto, com o vidro.
+5. **Vidro nas outras telas** (Funis, Contatos, Configurações): o arquivo trata só da Inbox; o vidro
+   vale só nela. Estender é decisão de produto.
+6. **Nome "oSystems CRM" como padrão do código**: o upstream proíbe trocar `DEFAULT_APP_NAME` (teste
+   `marca-do-produto-nao-se-edita-no-codigo`) e manda usar a marca da instalação. O nome entra por
+   configuração (Configurações › Marca / `APP_NAME`) — ver `x61-trocar-crm-local.md`, passo 6.

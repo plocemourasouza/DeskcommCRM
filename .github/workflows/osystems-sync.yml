@@ -1,0 +1,142 @@
+# oSystems (fork) — sincronização diária com o upstream SEM perder o nosso (Fase 61).
+#
+#   1. `main` do fork = `main` do upstream, só por fast-forward (nunca recebe commit nosso);
+#   2. `sync/upstream-AAAAMMDD` nasce de `osystems/main` e recebe `git merge main`;
+#   3. sem conflito: confere migrations (número/carimbo) e tipos, empurra o ramo e abre PR
+#      para `osystems/main` — o CI (`ci.yml`) roda no PR; NADA é integrado sozinho;
+#   4. com conflito: NÃO resolve; abre (ou atualiza) uma issue com a lista dos arquivos.
+#
+# Precisa do segredo `OSYS_SYNC_TOKEN` (token fine-grained SÓ deste repositório, com
+# Contents, Pull requests, Issues e Workflows em leitura/escrita): o `GITHUB_TOKEN` não
+# pode empurrar commits que mexem em `.github/workflows/` (o upstream mexe quase todo
+# dia), e PR aberto com `GITHUB_TOKEN` não dispara o CI. Sem o segredo o job PARA e diz.
+# Mora no `osystems/main`, que é o ramo padrão do fork: `schedule` só roda no padrão.
+name: osystems-sync
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # 06:17 em Brasília
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osystems-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'plocemourasouza/DeskcommCRM'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      UPSTREAM: https://github.com/melgarafael/DeskcommCRM.git
+      PRODUTO: osystems/main
+    steps:
+      - name: Conferir o segredo
+        env:
+          TOKEN: ${{ secrets.OSYS_SYNC_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error title=Falta OSYS_SYNC_TOKEN::crie o token fine-grained (ver cabeçalho deste arquivo) e salve como segredo do repositório"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: osystems/main
+          fetch-depth: 0
+          token: ${{ secrets.OSYS_SYNC_TOKEN }}
+
+      - name: Avançar main = upstream (só fast-forward)
+        id: espelho
+        env:
+          GH_TOKEN: ${{ secrets.OSYS_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "osystems-sync"
+          git config user.email "osystems-sync@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM"
+          git fetch --no-tags upstream main
+          git fetch --no-tags origin main
+          if git merge-base --is-ancestor origin/main upstream/main; then
+            git push origin upstream/main:refs/heads/main
+            echo "upstream=$(git rev-parse --short upstream/main)" >> "$GITHUB_OUTPUT"
+          else
+            gh issue create --title "osystems-sync: main do fork divergiu do upstream" \
+              --body "O \`main\` do fork tem commit que não está no upstream — ele deve ser espelho. Nada foi empurrado. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            exit 1
+          fi
+
+      - name: Merge do upstream no ramo de sync
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.OSYS_SYNC_TOKEN }}
+        run: |
+          set -uo pipefail
+          RAMO="sync/upstream-$(date -u +%Y%m%d)"
+          # Ramo do dia já publicado (rodada manual repetida): outro nome, nunca force-push.
+          if git ls-remote --exit-code --heads origin "$RAMO" >/dev/null 2>&1; then RAMO="$RAMO-$GITHUB_RUN_NUMBER"; fi
+          echo "ramo=$RAMO" >> "$GITHUB_OUTPUT"
+          if [ -z "$(git rev-list "$PRODUTO..upstream/main" | head -1)" ]; then
+            echo "nada novo no upstream"; echo "novo=nao" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "novo=sim" >> "$GITHUB_OUTPUT"
+          git checkout -B "$RAMO" "$PRODUTO"
+          if git merge --no-edit upstream/main; then
+            echo "conflito=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "conflito=sim" >> "$GITHUB_OUTPUT"
+            LISTA="$(git diff --name-only --diff-filter=U)"
+            git merge --abort
+            {
+              echo "O merge de \`upstream/main\` ($(git rev-parse --short upstream/main)) em \`$PRODUTO\` CONFLITA em $(printf '%s\n' "$LISTA" | grep -c .) arquivo(s)."
+              echo "A automação não resolve conflito nem integra nada. Resolver à mão (ver x61-conflitos.md da Fase 61):"
+              echo; echo '```'; printf '%s\n' "$LISTA"; echo '```'
+              echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            } > /tmp/corpo.md
+            TITULO="osystems-sync: conflito com o upstream em $RAMO"
+            N="$(gh issue list --state open --search "in:title \"$TITULO\"" --json number --jq '.[0].number' || true)"
+            if [ -n "$N" ]; then gh issue comment "$N" --body-file /tmp/corpo.md; else gh issue create --title "$TITULO" --body-file /tmp/corpo.md; fi
+          fi
+
+      - uses: ./.github/actions/preparar-node
+        if: steps.merge.outputs.novo == 'sim' && steps.merge.outputs.conflito == 'nao'
+        timeout-minutes: 5
+
+      - name: Conferências rápidas (migrations e tipos)
+        id: conferir
+        if: steps.merge.outputs.novo == 'sim' && steps.merge.outputs.conflito == 'nao'
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          GH_TOKEN: ${{ secrets.OSYS_SYNC_TOKEN }}
+        run: |
+          set -uo pipefail
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          { pnpm checar:colisao-de-migration 2>&1 | tail -15; echo "rc=${PIPESTATUS[0]}"; } > /tmp/colisao.txt
+          { pnpm typecheck 2>&1 | grep -E 'error TS' | head -40; echo "rc=${PIPESTATUS[0]}"; } > /tmp/tipos.txt
+          cat /tmp/colisao.txt /tmp/tipos.txt
+
+      - name: Empurrar o ramo e abrir o PR
+        if: steps.merge.outputs.novo == 'sim' && steps.merge.outputs.conflito == 'nao'
+        env:
+          GH_TOKEN: ${{ secrets.OSYS_SYNC_TOKEN }}
+          RAMO: ${{ steps.merge.outputs.ramo }}
+        run: |
+          set -euo pipefail
+          git push origin "HEAD:refs/heads/$RAMO"
+          {
+            echo "Sync automático: \`upstream/main\` ($(git rev-parse --short upstream/main)) em \`$PRODUTO\`, sem conflito textual."
+            echo
+            echo "**Integrar só com o CI verde** e depois de olhar as conferências abaixo — migration com número"
+            echo "ou carimbo repetido não conflita no git (renumere a NOSSA, como na Fase 61)."
+            echo
+            echo "### checar:colisao-de-migration"; echo '```'; cat /tmp/colisao.txt; echo '```'
+            echo "### typecheck"; echo '```'; cat /tmp/tipos.txt; echo '```'
+          } > /tmp/pr.md
+          if gh pr view "$RAMO" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr comment "$RAMO" --body-file /tmp/pr.md
+          else
+            gh pr create --base "$PRODUTO" --head "$RAMO" --title "Sync com o upstream ($RAMO)" --body-file /tmp/pr.md
+          fi

@@ -546,6 +546,7 @@ export function MessageBubble({
       // caractere precisa de escape em seletor de atributo entre aspas).
       data-message-id={message.id}
       data-destacada={destacada || undefined}
+      data-direcao={message.direction}
       className={cn(
         "group flex w-full min-w-0 items-center gap-1 px-4 py-1",
         isOutbound ? "justify-end" : "justify-start",

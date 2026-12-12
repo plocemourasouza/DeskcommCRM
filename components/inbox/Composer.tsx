@@ -1117,6 +1117,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     <>
       <div
         data-testid="composer"
+        data-modo={mode}
         hidden={suspenso}
         inert={suspenso}
         onDragEnter={onDragEnter}

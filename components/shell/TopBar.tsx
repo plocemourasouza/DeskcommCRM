@@ -5,6 +5,7 @@ import { MobileSidebar } from "./MobileSidebar";
 import type { BarraLateral } from "./Sidebar";
 import { TenantSwitcher } from "./TenantSwitcher";
 import { UserMenu } from "./UserMenu";
+import { SeletorDeAmbiente } from "@/components/osystems/SeletorDeAmbiente";
 import { SearchTrigger } from "./SearchTrigger";
 import { BotaoDoPainelDoModulo, PainelDoModuloProvider } from "@/components/modulo/PainelDoModulo";
 
@@ -34,6 +35,7 @@ export function TopBar({ barraLateral = "padrao" }: { barraLateral?: BarraLatera
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <BotaoDoPainelDoModulo />
+          <SeletorDeAmbiente />
           <AlertsBell />
           <AvisoDePropostaEmDestaque />
           <UserMenu />

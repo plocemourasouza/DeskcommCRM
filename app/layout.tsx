@@ -30,6 +30,7 @@ import { Providers } from "./providers";
 import { PublicEnvScript } from "./public-env-script";
 import { EstiloDoTemaDaPlataforma } from "./tema-da-plataforma";
 import { VARIAVEIS_DAS_FONTES_DA_APARENCIA } from "./fontes-da-aparencia";
+import { GEIST_DO_OSYS } from "@/components/osystems/fonte-geist";
 import "./globals.css";
 
 // Fontes versionadas em app/fonts/ (origem e licença no README de lá): o
@@ -391,7 +392,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       // As famílias da tela Aparência (upstream) e as da escolha de fonte da
       // MARCA (nossa) só DECLARAM custom properties aqui (`preload: false`): o
       // arquivo baixa quando uma organização as usa.
-      className={`${atkinson.variable} ${plexMono.variable} ${CLASSES_DAS_FONTES_DA_MARCA} ${VARIAVEIS_DAS_FONTES_DA_APARENCIA}`}
+      className={`${atkinson.variable} ${plexMono.variable} ${CLASSES_DAS_FONTES_DA_MARCA} ${VARIAVEIS_DAS_FONTES_DA_APARENCIA} ${GEIST_DO_OSYS}`}
     >
       <head>
         {/* Primeiro de tudo: a cor da instalação, antes do CSS e do script de tema. */}

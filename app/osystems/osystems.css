@@ -1,0 +1,261 @@
+/*
+ * oSystems — Obsidian Glassmorphism Editorial (Inbox + painel de CRM).
+ *
+ * Arquivo PRÓPRIO do fork, importado por UMA linha em `app/globals.css`: o merge
+ * com o upstream quase não conflita. Instruções do desenho:
+ * `x61-design/instrucoes-osystems-inbox-crm.md` (cópia em `.agent/rules/`).
+ *
+ * Regras de adaptação (Fase 61):
+ *   - só vale com a Inbox na tela e um fundo escolhido: `useVidroDaInbox` põe
+ *     `data-osys-ambiente` + `data-theme="dark"` no <html> e a classe `.ambient-*`
+ *     no <body>. Fora disso NADA aqui se aplica (o resto do produto não muda);
+ *   - o vidro troca SUPERFÍCIES (fundos, bordas). As cores de TEXTO continuam as
+ *     do tema escuro do produto — inclusive as cores da marca com a trava de
+ *     contraste. Os pares texto/fundo usados aqui são medidos em
+ *     `tests/unit/osystems-contraste.test.ts` (AA: 4,5:1);
+ *   - `prefers-reduced-motion: reduce` desliga todas as transições do bloco.
+ */
+
+/* ---- Tokens e camadas (instrução §2) ------------------------------------ */
+:root {
+  --glass-shell: rgba(14, 14, 18, 0.74);
+  --glass-pane: rgba(18, 18, 23, 0.56);
+  --glass-reading: rgba(13, 13, 17, 0.8);
+  --glass-card: rgba(255, 255, 255, 0.035);
+  --glass-elevated: rgba(255, 255, 255, 0.1);
+  --glass-light: rgba(248, 248, 250, 0.93);
+  --glass-hairline: rgba(255, 255, 255, 0.06);
+
+  --pastel-sage: #c7d9c4; /* Status Aberta / Não lidos */
+  --pastel-sand: #e5d4be; /* Nota interna / Demanda vigente */
+  --pastel-lavender: #cfc8e8; /* Assistência de IA */
+  --pastel-rose: #e6c8cc; /* Alertas / Urgente */
+  --cobalt: #3b82f6; /* Símbolo oSystems / bolhas de saída */
+}
+
+/* ---- Fundos ambientes alternáveis -------------------------------------- */
+.ambient-warm {
+  background:
+    radial-gradient(ellipse 56% 52% at 14% 16%, rgba(229, 195, 166, 0.44), rgba(205, 142, 112, 0.22) 45%, transparent 74%),
+    radial-gradient(ellipse 54% 58% at 86% 24%, rgba(240, 224, 204, 0.36), rgba(205, 142, 112, 0.18) 46%, transparent 76%),
+    radial-gradient(ellipse 62% 52% at 54% 90%, rgba(229, 195, 166, 0.28), transparent 72%),
+    #110f0e;
+  background-attachment: fixed;
+}
+
+.ambient-dark {
+  background: #09090b;
+}
+
+.ambient-aurora {
+  background:
+    radial-gradient(ellipse 55% 50% at 18% 18%, rgba(59, 130, 246, 0.24), transparent 65%),
+    radial-gradient(ellipse 52% 52% at 82% 24%, rgba(139, 92, 246, 0.2), transparent 65%),
+    #09090e;
+  background-attachment: fixed;
+}
+
+/* Classes utilitárias do desenho (também usadas pelos componentes próprios) */
+.glass-shell {
+  background: var(--glass-shell);
+  -webkit-backdrop-filter: blur(40px) saturate(140%);
+  backdrop-filter: blur(40px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.glass-pane {
+  background: var(--glass-pane);
+}
+.glass-reading {
+  background: var(--glass-reading);
+}
+.glass-card-light {
+  background: var(--glass-light);
+  color: #111114;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+}
+
+/* ---- Escopo: só com o vidro ligado --------------------------------------- */
+html[data-osys-ambiente] {
+  /* o vidro é escuro: superfícies em camadas de opacidade, nunca cor saturada */
+  --color-border: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.1);
+  --color-surface-elevated: rgba(255, 255, 255, 0.06);
+  --color-accent-soft: rgba(255, 255, 255, 0.1);
+  color-scheme: dark;
+}
+
+html[data-osys-ambiente] body {
+  font-family: var(--font-geist-sans, "Geist"), Inter, system-ui, sans-serif;
+}
+
+/* A casca (topo, menu, conteúdo) fica transparente para o fundo aparecer */
+html[data-osys-ambiente] [data-casca="raiz"],
+html[data-osys-ambiente] [data-casca="conteudo"] {
+  background: transparent;
+}
+html[data-osys-ambiente] [data-casca="topo"] {
+  background: var(--glass-shell);
+  -webkit-backdrop-filter: blur(40px) saturate(140%);
+  backdrop-filter: blur(40px) saturate(140%);
+  border-bottom: 1px solid var(--glass-hairline);
+}
+/* O menu fica direto sobre o fundo (não dentro da janela da Inbox): a camada é a
+   mais densa (0,80), senão o texto secundário cai abaixo de 4,5:1 no fundo Quente. */
+html[data-osys-ambiente] [data-casca="menu"],
+html[data-osys-ambiente] [data-casca="menu-painel"] {
+  background: rgba(14, 14, 18, 0.8);
+  -webkit-backdrop-filter: blur(40px) saturate(140%);
+  backdrop-filter: blur(40px) saturate(140%);
+  border-color: var(--glass-hairline);
+}
+
+/* A Inbox inteira é a janela de vidro (instrução §3) */
+html[data-osys-ambiente] [data-osys-inbox] {
+  background: var(--glass-shell);
+  -webkit-backdrop-filter: blur(40px) saturate(140%);
+  backdrop-filter: blur(40px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 22px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="lista"],
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="ficha"] {
+  background: var(--glass-pane);
+  border-color: var(--glass-hairline);
+}
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="conversa"] {
+  background: var(--glass-reading);
+}
+/* Dentro da conversa, as faixas de cabeçalho/compositor não repintam o vidro */
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="conversa"] .bg-background,
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="ficha"] .bg-background {
+  background: transparent;
+}
+
+/* Ícones lucide mais leves (instrução §1: strokeWidth 1.6) */
+html[data-osys-ambiente] [data-osys-inbox] svg.lucide,
+html[data-osys-ambiente] [data-casca] svg.lucide {
+  stroke-width: 1.6;
+}
+
+/* Rolagem ultrafina (5px) */
+html[data-osys-ambiente] [data-osys-inbox] * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+}
+html[data-osys-ambiente] [data-osys-inbox] *::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+html[data-osys-ambiente] [data-osys-inbox] *::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+/* ---- Fila: seleção e inversão da pílula (instrução §4.1) ----------------- */
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="lista"] [aria-current="true"] {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+}
+html[data-osys-ambiente] [data-osys-inbox] [aria-current="true"] .rounded-full.border,
+html[data-osys-ambiente] [data-osys-inbox] [aria-current="true"] [data-osys-pilula] {
+  background: #ffffff;
+  color: #09090b;
+  border-color: #ffffff;
+  font-weight: 600;
+}
+/* Contador de não lidos em sage */
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="lista"] [data-osys-nao-lidas] {
+  background: var(--pastel-sage);
+  color: #09090b;
+}
+
+/* ---- Mensagens (instrução §3.4) ------------------------------------------ */
+html[data-osys-ambiente] [data-osys-inbox] [data-direcao="inbound"] [data-testid="message-bubble"].rounded-2xl {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--color-text);
+  border-radius: 1rem;
+  border-top-left-radius: 0.25rem;
+}
+html[data-osys-ambiente] [data-osys-inbox] [data-direcao="outbound"] [data-testid="message-bubble"].rounded-2xl {
+  background: rgba(37, 99, 235, 0.25);
+  border: 1px solid rgba(96, 165, 250, 0.3);
+  color: #f4f4f5;
+  border-radius: 1rem;
+  border-top-right-radius: 0.25rem;
+}
+html[data-osys-ambiente] [data-osys-inbox] [data-direcao="outbound"] [data-testid="message-bubble"].rounded-2xl * {
+  color: inherit;
+}
+html[data-osys-ambiente] [data-osys-inbox] [data-osys-nota] {
+  background: rgba(229, 212, 190, 0.13);
+  border: 1px solid rgba(229, 212, 190, 0.28);
+  color: #f4eadc;
+  border-radius: 0.75rem;
+}
+
+/* ---- Compositor: modo Nota interna em areia (instrução §4.3) ------------- */
+html[data-osys-ambiente] [data-osys-inbox] [data-testid="composer"] {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+html[data-osys-ambiente] [data-osys-inbox] [data-testid="composer"][data-modo="note"] {
+  background: rgba(229, 212, 190, 0.1);
+  border-color: rgba(229, 212, 190, 0.3);
+}
+html[data-osys-ambiente] [data-osys-inbox] [data-testid="composer"][data-modo="note"] textarea::placeholder {
+  color: #e5d4be;
+  opacity: 0.85;
+}
+
+/* ---- Painel de CRM: o cartão do contato é o único ponto claro (§3.5) ----- */
+html[data-osys-ambiente] [data-osys-inbox] [data-testid="inbox-contato"] > .rounded-xl,
+html[data-osys-ambiente] [data-osys-inbox] [data-testid="inbox-contato"] > [class*="rounded"] {
+  background: var(--glass-light);
+  color: #111114;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  --color-text: #111114;
+  --color-text-muted: #4b4b52;
+  --color-text-subtle: #55555c;
+  --muted-foreground: #4b4b52;
+  --foreground: #111114;
+}
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="ficha"] section {
+  border-radius: 14px;
+}
+
+/* ---- Troca de conversa: cross-fade editorial (instrução §4.2) ------------ */
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="conversa"],
+html[data-osys-ambiente] [data-osys-inbox] [data-coluna="ficha"] {
+  transition:
+    opacity 180ms ease,
+    filter 180ms ease;
+}
+html[data-osys-ambiente] [data-osys-inbox] [data-osys-trocando] {
+  opacity: 0.25;
+  filter: blur(5px);
+}
+
+/* ---- Foco visível sobre o vidro ----------------------------------------- */
+html[data-osys-ambiente] [data-osys-inbox] :focus-visible,
+html[data-osys-ambiente] [data-casca] :focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+/* ---- Movimento reduzido: nada anima ------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-osys-ambiente] [data-osys-inbox] *,
+  html[data-osys-ambiente] [data-osys-inbox] [data-coluna] {
+    transition: none !important;
+  }
+  html[data-osys-ambiente] [data-osys-inbox] [data-osys-trocando] {
+    opacity: 1;
+    filter: none;
+  }
+}

@@ -15,6 +15,7 @@ import {
 } from "@/lib/navigation/itens-da-paleta";
 import { FlowArrow, Funnel, PuzzlePiece, Robot } from "@/lib/ui/icons";
 import { PaletaDeDestinos, type DestinoDaPaleta } from "@/components/shell/PaletaDeDestinos";
+import { GRUPO_DO_OSYS, useDestinosDoOsys } from "@/components/osystems/useDestinosDoOsys";
 import { usePainelDoModulo } from "@/components/modulo/PainelDoModulo";
 
 /**
@@ -106,6 +107,7 @@ export function CommandPalette({
   const fluxos = useFollowupFlows({ enabled: open && podeVerFluxos });
   const agentes = useAgentsList({ enabled: open && podeVerAgentes });
 
+  const destinosDoOsys = useDestinosDoOsys();
   const destinos = useMemo<DestinoDaPaleta[]>(() => {
     const itens = itensDaBusca({
       funis: funis.data ?? [],
@@ -123,11 +125,12 @@ export function CommandPalette({
         icon: PuzzlePiece,
         acao: () => abrir(m.slug),
       })),
+      ...destinosDoOsys,
     ];
-  }, [visiveis, funis.data, fluxos.data, agentes.data, modulos, abrir, rotuloAoLado]);
+  }, [visiveis, funis.data, fluxos.data, agentes.data, modulos, abrir, rotuloAoLado, destinosDoOsys]);
 
   // O grupo "Módulos" é gerado: entra no fim da lista de categorias e só aparece com destino nele.
-  const grupos = useMemo(() => [...NAV_GROUPS, ...GRUPOS_DE_ITENS_DA_BUSCA, GRUPO_DOS_MODULOS], []);
+  const grupos = useMemo(() => [...NAV_GROUPS, ...GRUPOS_DE_ITENS_DA_BUSCA, GRUPO_DOS_MODULOS, GRUPO_DO_OSYS], []);
 
   return (
     <PaletaDeDestinos

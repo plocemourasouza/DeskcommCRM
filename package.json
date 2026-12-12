@@ -90,6 +90,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "fflate": "^0.8.3",
+    "geist": "^1.10.0",
     "gpt-tokenizer": "^4.1.2",
     "import-in-the-middle": "^3.7.1",
     "ipaddr.js": "^2.5.0",
