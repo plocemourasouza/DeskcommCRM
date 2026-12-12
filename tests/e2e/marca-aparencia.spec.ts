@@ -56,7 +56,7 @@ import * as path from "node:path";
 
 import { createClient } from "@supabase/supabase-js";
 
-import { test, expect, type Page } from "./helpers/test";
+import { esperarARevelacaoNasCargas, test, expect, type Page } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { lerCreds, loginComoAdmin, loginComoDono, type CredsE2E } from "./helpers/login-admin";
 
@@ -188,6 +188,7 @@ test("(1) sem escolha: cantos de 8px e barra lateral sem data-theme — claro e 
   // A marca da instalação é memo do processo (TTL 30s); só a Server Action o
   // invalida. O `beforeAll` gravou o padrão no banco — a tela confirma.
   const dono = await browser.newPage();
+  esperarARevelacaoNasCargas(dono);
   creds = await loginComoDono(dono, creds);
   await salvarDaInstalacao(dono, "padrao", "padrao");
   await dono.close();
@@ -549,6 +550,7 @@ test("(6) a instalação escolhe EQUILIBRADA: o HTML do servidor já sai equilib
   browser,
 }) => {
   const dono = await browser.newPage();
+  esperarARevelacaoNasCargas(dono);
   creds = await loginComoDono(dono, creds);
   await escolherNaInstalacao(dono, { densidade: "equilibrada" });
   await dono.close();
@@ -644,6 +646,7 @@ test("(7) a empresa escolhe COMPACTA: prévia antes de salvar, vence a instalaç
     isMobile: true,
     viewport: { width: 1280, height: 800 },
   });
+  toque.on("page", esperarARevelacaoNasCargas);
   try {
     const p = await toque.newPage();
     await loginComoAdmin(p, creds);
@@ -724,6 +727,7 @@ async function fontesBaixadasEmCacheFrio(
   aoFinal: (page: Page) => Promise<void>,
 ): Promise<{ arquivos: string[]; familias: string[] }> {
   const contexto = await browser.newContext({ baseURL: baseURL ?? undefined });
+  contexto.on("page", esperarARevelacaoNasCargas);
   try {
     const p = await contexto.newPage();
     const arquivos = new Set<string>();
@@ -1285,6 +1289,8 @@ test("(13) a INSTALAÇÃO escolhe o fundo do claro: a empresa sem cores herda", 
   }
 
   const dono = await browser.newPage();
+
+  esperarARevelacaoNasCargas(dono);
   try {
     creds = await loginComoDono(dono, creds);
     await dono.goto("/admin/marca");

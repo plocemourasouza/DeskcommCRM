@@ -62,7 +62,7 @@ export function PreviaDaAparencia({
           <span data-amostra-botao className="h-(--controle-h) w-24 rounded-md bg-accent" />
           <span
             data-amostra-campo
-            className="h-(--campo-h) w-32 rounded-md border border-border-strong bg-surface"
+            className="h-(--campo-h) w-32 rounded-md border border-border-control bg-surface"
           />
           <span className="h-14 w-24 rounded-xl border border-border bg-card" />
         </div>

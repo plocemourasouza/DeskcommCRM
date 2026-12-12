@@ -79,7 +79,7 @@ export function SeletorDeRaio({
               <span
                 aria-hidden="true"
                 data-amostra-do-raio={efetiva}
-                className="h-8 w-12 shrink-0 border border-border-strong bg-accent-soft"
+                className="h-8 w-12 shrink-0 border border-border-control bg-accent-soft"
                 style={{ borderRadius: `${RAIO_EM_PX[efetiva].lg}px` }}
               />
             </label>

@@ -447,7 +447,7 @@ export const ALIASES_DAS_CORES = [
   ["--muted-foreground", "var(--color-text-muted)"],
   ["--destructive", "var(--color-error)"],
   ["--border", "var(--color-border)"],
-  ["--input", "var(--color-border)"],
+  ["--input", "var(--color-border-control)"],
 ] as const;
 
 export const ESCOPO_DAS_CORES_DA_INSTALACAO = [

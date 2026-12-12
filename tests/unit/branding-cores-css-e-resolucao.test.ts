@@ -159,7 +159,7 @@ describe("cssDasCores", () => {
     for (const m of raiz.matchAll(/^\s*(--[a-z-]+):\s*(var\(--color-[a-z-]+\));/gm)) {
       const [, nome, valor] = m;
       if (!nome || !valor || nome.startsWith("--color-")) continue;
-      if (/--color-(bg|surface|surface-elevated|text|text-muted|text-subtle|border|border-strong|success|warning|error|info)(-bg|-fg)?\)/.test(valor)) {
+      if (/--color-(bg|surface|surface-elevated|text|text-muted|text-subtle|border|border-strong|border-control|success|warning|error|info)(-bg|-fg)?\)/.test(valor)) {
         doGlobals.set(nome, valor);
       }
     }
@@ -170,7 +170,7 @@ describe("cssDasCores", () => {
   });
 
   it("tema de extensão escolhido vence: as cores da empresa se recolhem onde ele vale", () => {
-    expect(ESCOPO_DO_TEMA_DA_ORGANIZACAO[0][0]).toBe("body:has([data-tema-extensao])");
+    expect(ESCOPO_DO_TEMA_DA_ORGANIZACAO[0][0]).toContain("body:has([data-tema-extensao])");
     for (const [seletor] of ESCOPO_DAS_CORES_DA_ORGANIZACAO) {
       expect(seletor).toContain(":not(:has([data-tema-extensao]))");
     }

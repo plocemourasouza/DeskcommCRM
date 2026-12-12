@@ -24,6 +24,8 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/lib/branding/instalacao", () => ({ marcaDaInstalacao: async () => estado.linha }));
+vi.mock("@/lib/email/resend-da-organizacao", () => ({ estadoDaContaResend: async () => ({ from_email: null, last4: null }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
 function achar(no: ReactNode, nome: string): ReactElement | null {
   if (Array.isArray(no)) {
@@ -48,7 +50,8 @@ describe("Configurações › Marca (organização) — page.tsx", () => {
     const props = form?.props as { gravada: Record<string, unknown>; instalacao: Record<string, unknown> };
     expect(props.gravada).toMatchObject({ raio: "arredondado", barra_lateral: "escura", densidade: "compacta", fonte: "fraunces" });
     expect(props.instalacao).toMatchObject({ raio: "suave", barra_lateral: "padrao", densidade: "equilibrada", fonte: "manrope" });
-  });
+    // o 1o caso paga o import frio da pagina (medido 15 s+ com a suite inteira em paralelo)
+  }, 60_000);
 
   it("sem nada gravado: null (herda), nunca undefined", async () => {
     estado.settings = null;

@@ -94,7 +94,7 @@ describe("schemas — neutros", () => {
   });
 
   it("organizacao: null e 'herde da instalacao'", () => {
-    const org = { app_name: null, accent_hex: null, accent_dark_hex: null };
+    const org = { app_name: null, accent_hex: null, accent_dark_hex: null, email_from_name: null, email_reply_to: null };
     expect(marcaDaOrganizacaoSchema.safeParse({ ...org, neutros: null }).success).toBe(true);
     expect(marcaDaOrganizacaoSchema.safeParse({ ...org, neutros: "cinza" }).success).toBe(true);
     expect(marcaDaOrganizacaoSchema.safeParse({ ...org, neutros: "verde" }).success).toBe(false);

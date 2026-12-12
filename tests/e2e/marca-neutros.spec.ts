@@ -22,7 +22,7 @@ import * as path from "node:path";
 
 import { createClient } from "@supabase/supabase-js";
 
-import { test, expect, type Page } from "./helpers/test";
+import { esperarARevelacaoNasCargas, test, expect, type Page } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { lerCreds, loginComoAdmin, loginComoDono, type CredsE2E } from "./helpers/login-admin";
 
@@ -170,6 +170,7 @@ test("(1) sem escolha, a cara é a de sempre (quente) — claro e escuro", async
   // health check do webServer a aqueceu antes do `beforeAll`. Só a Server Action
   // invalida o memo. `quente` é o default da coluna (not null) — é o "ausente".
   const dono = await browser.newPage();
+  esperarARevelacaoNasCargas(dono);
   creds = await loginComoDono(dono, creds);
   await salvarNeutrosDaInstalacao(dono, "quente");
   await dono.close();
@@ -274,6 +275,7 @@ test("(4) limpeza pela tela: empresa herda, instalação volta a quente", async 
   creds = await loginComoAdmin(page, creds);
   await salvarNeutrosDaEmpresa(page, "herdar");
   const outra = await browser.newPage();
+  esperarARevelacaoNasCargas(outra);
   creds = await loginComoDono(outra, creds);
   await salvarNeutrosDaInstalacao(outra, "quente");
   await emAparencia(outra, "claro", "/admin/marca");

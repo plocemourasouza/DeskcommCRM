@@ -252,7 +252,7 @@ describe("marcaDaOrganizacaoDeSettings — raio e barra", () => {
 
 describe("schemas — raio e barra lateral", () => {
   const inst = { app_name: null, logo_url: null, accent_hex: null, accent_dark_hex: null, show_powered_by: true };
-  const org = { app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null };
+  const org = { app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, email_from_name: null, email_reply_to: null };
 
   it("instalacao: aceita o vocabulario, recusa o resto, ausencia = nao mexa", () => {
     expect(platformBrandingSchema.safeParse({ ...inst, raio: "suave", barra_lateral: "escura" }).success).toBe(true);

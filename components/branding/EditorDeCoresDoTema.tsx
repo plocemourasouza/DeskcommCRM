@@ -115,7 +115,7 @@ function AmostraDasCores({
           >
             {t("Salvar")}
           </span>
-          <span className="rounded-md border border-border-strong bg-surface-elevated px-2 py-1 text-xs text-text">
+          <span className="rounded-md border border-border-control bg-surface-elevated px-2 py-1 text-xs text-text">
             {t("Áreas em destaque")}
           </span>
         </div>
@@ -248,7 +248,7 @@ export function EditorDeCoresDoTema({
                       className="flex flex-wrap items-center gap-2"
                     >
                       <label
-                        className="relative h-8 w-8 shrink-0 overflow-hidden rounded-sm border border-border-strong"
+                        className="relative h-8 w-8 shrink-0 overflow-hidden rounded-sm border border-border-control"
                         style={{ backgroundColor: efetivas[tema][token] }}
                       >
                         <span className="sr-only">
