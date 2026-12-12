@@ -333,7 +333,8 @@ describe("#5525 item 1 — quem informa o campo no código, medido na árvore", 
     // 6 call sites hoje (template, envio do modelo, dois re-runs do fail-safe,
     // aviso de troca de agente e pergunta do roteiro). O número existe para o
     // teste reprovar se alguém acrescentar um caminho novo sem olhar o freio.
-    expect(chamadas).toHaveLength(6);
+    // oSystems: +1 — o re-run do fail-safe da ação afirmada (também espalha o objeto).
+    expect(chamadas).toHaveLength(7);
     for (const chamada of chamadas) {
       // Quem informa o campo o herda do objeto do turno; os textos do roteador e
       // o template não o informam — e é isso que os mantém fora do freio.
@@ -342,6 +343,6 @@ describe("#5525 item 1 — quem informa o campo no código, medido na árvore", 
     // O envio do modelo passa o objeto inteiro; os dois re-runs do fail-safe
     // espalham o mesmo objeto e só trocam o estado do caso.
     expect(chamadas).toContain("beforeSendArgs");
-    expect(chamadas.filter((c) => c.includes("...beforeSendArgs"))).toHaveLength(2);
+    expect(chamadas.filter((c) => c.includes("...beforeSendArgs"))).toHaveLength(3);
   });
 });

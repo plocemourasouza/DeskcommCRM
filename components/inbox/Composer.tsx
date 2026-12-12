@@ -524,18 +524,21 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   function escolherArquivos(files: readonly File[]) {
     if (!files.length || pendingFiles.length > 0) return;
     const validos: File[] = [];
+    // O NOME só entra no aviso quando a escolha tem mais de um arquivo: aí ele diz
+    // QUAL ficou de fora; com um só, a frase do dicionário basta (e é a do upstream).
+    const aviso = (file: File, frase: string) => (files.length > 1 ? `${file.name}: ${frase}` : frase);
     for (const file of files) {
       // As frases são chaves LITERAIS do dicionário — `t()` sobre o retorno da
       // régua seria chave de runtime, e o guarda de i18n reprova. O teto de
       // tamanho é o MESMO do servidor (`recusaDeAnexoGrande`, #5305).
       if (recusaDeAnexoGrande(file.size) !== null) {
-        toast.error(`${file.name}: ${t("O arquivo excede o limite de 50 MB.")}`);
+        toast.error(aviso(file, t("O arquivo excede o limite de 50 MB.")));
         continue;
       }
       const veredito = validateOutboundMedia(file.type, file.size);
       if (veredito.ok) validos.push(file);
-      else if (veredito.code === "validation_failed") toast.error(`${file.name}: ${t("Arquivo vazio.")}`);
-      else toast.error(`${file.name}: ${t("Tipo de arquivo não suportado.")}`);
+      else if (veredito.code === "validation_failed") toast.error(aviso(file, t("Arquivo vazio.")));
+      else toast.error(aviso(file, t("Tipo de arquivo não suportado.")));
     }
     if (validos.length > MAXIMO_DE_MIDIAS) {
       toast.warning(

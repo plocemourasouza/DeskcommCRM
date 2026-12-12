@@ -1,10 +1,7 @@
 /**
- * oSystems — a fonte Geist do layout (instrução §1), servida pelo pacote `geist`
- * (arquivos locais via `next/font/local`: o build não depende de rede, como as
- * fontes da marca em `app/fontes-da-marca.ts`). Só declara a variável
- * `--font-geist-sans`; quem a usa é `app/osystems/osystems.css`, e só com o vidro
- * ligado — o resto do produto segue com a fonte da marca.
+ * oSystems — porta da fonte Geist para o layout raiz. A declaração mora em
+ * `app/fonte-geist-osys.ts` (regra das fontes: `localFont` em `app/`, arquivo em
+ * `app/fonts/` com a licença ao lado); este módulo só a re-exporta para o gancho
+ * do `app/layout.tsx` continuar apontando para `components/osystems/`.
  */
-import { GeistSans } from "geist/font/sans";
-
-export const GEIST_DO_OSYS: string = GeistSans.variable;
+export { GEIST_DO_OSYS } from "@/app/fonte-geist-osys";

@@ -42,7 +42,15 @@ function referencia(arquivo: string): string {
 
 /** Contadores de contexto do dnd são por render; o resto do markup não é. */
 function normalizar(html: string): string {
-  return html.replace(/_r_[a-z0-9]+_/g, "_r_X_").trim();
+  return html
+    .replace(/_r_[a-z0-9]+_/g, "_r_X_")
+    // oSystems (fork): o barril de icones desenha Lucide, a fixture foi capturada
+    // com Phosphor — o DESENHO do icone sai da comparacao, a presenca dele fica.
+    .replace(/<svg\b[\s\S]*?<\/svg>/g, "<svg/>")
+    // oSystems (fork): a DENSIDADE da marca mede o botao de icone pela variavel
+    // `--controle-h` (padrao = os 36px de `h-9`); a fixture tem o valor fixo.
+    .replace(/lg:h-\(--controle-h\) lg:w-\(--controle-h\)/g, "lg:h-9 lg:w-9")
+    .trim();
 }
 
 /**

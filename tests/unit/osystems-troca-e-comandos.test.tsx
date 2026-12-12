@@ -5,9 +5,7 @@
 import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const nav = vi.hoisted(() => ({ pathname: "/app/inbox" }));
-vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
-
+import { marcarInboxNaTela } from "@/lib/osystems/inbox-na-tela";
 import { DURACAO_DA_TROCA_MS, useTrocaSuave } from "@/components/osystems/useTrocaSuave";
 import { acionarSugestao, useComandosDaInbox } from "@/components/osystems/useComandosDaInbox";
 import { useDestinosDoOsys } from "@/components/osystems/useDestinosDoOsys";
@@ -27,11 +25,14 @@ function movimento(reduzido: boolean) {
   });
 }
 
+let desmarcar: (() => void) | null = null;
+
 beforeEach(() => {
-  nav.pathname = "/app/inbox";
   publicarConversasDaPaleta([]);
 });
 afterEach(() => {
+  desmarcar?.();
+  desmarcar = null;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -110,6 +111,7 @@ describe("useComandosDaInbox", () => {
 
 describe("useDestinosDoOsys (itens da paleta)", () => {
   it("na Inbox: painel, sugestão, os 4 fundos e as conversas carregadas", () => {
+    desmarcar = marcarInboxNaTela();
     publicarConversasDaPaleta([{ id: "c-9", nome: "Contato de teste" }]);
     const { result } = renderHook(() => useDestinosDoOsys());
     const rotulos = result.current.map((d) => d.label);
@@ -124,9 +126,8 @@ describe("useDestinosDoOsys (itens da paleta)", () => {
     expect((ouvir.mock.calls[0]![0] as CustomEvent).detail).toEqual({ tipo: "abrir-conversa", id: "c-9" });
   });
 
-  it("fora da Inbox só os fundos", () => {
-    nav.pathname = "/app/kanban";
+  it("fora da Inbox a paleta é a do produto (nenhum item do oSystems)", () => {
     const { result } = renderHook(() => useDestinosDoOsys());
-    expect(result.current.every((d) => d.href.startsWith("osys:ambiente:"))).toBe(true);
+    expect(result.current).toEqual([]);
   });
 });

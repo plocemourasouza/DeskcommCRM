@@ -11800,6 +11800,8 @@ export const DICIONARIO: Traducoes = {
   "Prometer checar a agenda sem checar de verdade": { es: "Prometer revisar la agenda sin revisarla de verdad" },
   "Oferecer horário que a agenda não devolveu": { es: "Ofrecer un horario que la agenda no devolvió" },
   "Afirmar registro que a ferramenta não confirmou": { es: "Afirmar un registro que la herramienta no confirmó" },
+  "Repetir ao cliente o mesmo aviso do caso em aberto": { es: "Repetir al cliente el mismo aviso del caso abierto" },
+  "Afirmar ação que a ferramenta não fez": { es: "Afirmar una acción que la herramienta no hizo" },
   "Esconder que é um assistente quando perguntam": { es: "Ocultar que es un asistente cuando preguntan" },
 
   // ─── Onboarding: welcome/_form.tsx — cidades do fuso horário ───
@@ -25292,6 +25294,14 @@ export const DICIONARIO: Traducoes = {
   "order_by e order_dir exigem page.": { es: "order_by y order_dir requieren page." },
   "Status — em andamento primeiro": { es: "Estado — en curso primero" },
   "Status — encerrados primeiro": { es: "Estado — finalizados primero" },
+  // oSystems (fork): fundo ambiente e comandos da Inbox na Command Palette
+  "Fundo ambiente": { es: "Fondo ambiental" },
+  "Alternar fundo ambiente": { es: "Cambiar el fondo ambiental" },
+  "Recolher ou abrir o painel do contato": { es: "Contraer o abrir el panel del contacto" },
+  "Painel de CRM": { es: "Panel de CRM" },
+  "Conversa carregada na Inbox": { es: "Conversación cargada en la Bandeja" },  "Escuro": { es: "Oscuro" },
+  "Aurora": { es: "Aurora" },  "Repetir ao cliente o mesmo aviso do caso que voltou sem solução": { es: "Repetir al cliente el mismo aviso del caso que volvió sin solución" },
+  "Dizer que fez o que nenhuma ferramenta fez": { es: "Decir que hizo lo que ninguna herramienta hizo" },
 };
 
 /**

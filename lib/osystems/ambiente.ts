@@ -6,15 +6,18 @@
  * desenho mora em `app/osystems/osystems.css`; quem aplica no documento é
  * `components/osystems/useVidroDaInbox.ts`.
  *
- * `padrao` = o visual de sempre do produto (sem vidro), para quem prefere o tema
- * claro/escuro normal. Sem escolha guardada (ou com o armazenamento bloqueado)
- * vale `AMBIENTE_PADRAO`, o desenho que o oSystems entrega.
+ * `padrao` = o visual de sempre do produto (sem vidro), e é o que vale para quem
+ * nunca escolheu (ou com o armazenamento bloqueado). POR QUE não nasce em vidro:
+ * o vidro força o tema escuro na Inbox, e o produto (e a suíte e2e do upstream,
+ * que roda a cada sync) mede a Inbox também no tema claro — ligar por padrão
+ * mudaria a tela de quem escolheu o claro e deixaria o CI do sync vermelho.
+ * Um clique no botão do topo (ou Ctrl/Cmd+K) liga, e o aparelho lembra.
  */
-export const AMBIENTES = ["quente", "escuro", "aurora", "padrao"] as const;
+export const AMBIENTES = ["padrao", "quente", "escuro", "aurora"] as const;
 export type Ambiente = (typeof AMBIENTES)[number];
 
-/** O fundo de quem nunca escolheu. */
-export const AMBIENTE_PADRAO: Ambiente = "quente";
+/** O fundo de quem nunca escolheu: o visual de sempre (ver o porquê acima). */
+export const AMBIENTE_PADRAO: Ambiente = "padrao";
 
 /** Onde o aparelho lembra a escolha (por navegador, como a largura das colunas). */
 export const CHAVE_DO_AMBIENTE = "osys:ambiente";
@@ -51,7 +54,7 @@ export function lerAmbiente(armazenamento: Pick<Storage, "getItem"> | null): Amb
   }
 }
 
-/** O botão do topo percorre os quatro, em ordem, e volta ao primeiro. */
+/** O botão do topo percorre os quatro (Padrão → Quente → Escuro → Aurora) e volta ao primeiro. */
 export function proximoAmbiente(atual: Ambiente): Ambiente {
   const i = AMBIENTES.indexOf(atual);
   return AMBIENTES[(i + 1) % AMBIENTES.length]!;

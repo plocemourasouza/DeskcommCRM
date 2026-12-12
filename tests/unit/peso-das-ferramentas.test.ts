@@ -148,8 +148,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   },
   "crm_list_human_cases": { tokens: 149, motivo: BASE },
   "crm_get_human_case": { tokens: 208, motivo: BASE },
-  "crm_find_and_book_appointment": { tokens: 1155, motivo: BASE },
-  "crm_book_appointment": { tokens: 1330, motivo: BASE },
+  "crm_find_and_book_appointment": { tokens: 1245, motivo: "oSystems (3321b22afb): +90 do e-mail do cliente gravado e incluído no convite" },
+  "crm_book_appointment": { tokens: 1476, motivo: "oSystems (3321b22afb): +146 do e-mail do cliente gravado e incluído no convite" },
+  "crm_add_contact_to_appointment_invite": { tokens: 501, motivo: "oSystems (3321b22afb): ferramenta nova, inclui o e-mail do cliente no convite; medida na criação" },
   "crm_reschedule_appointment": { tokens: 610, motivo: "DES-1952: ganhou `idempotency_key` opcional (+38) — repetir a remarcação com a mesma chave não remarca de novo, no local e no Amigo (pedido do DeskVoice, R7). Base: 572" },
   "crm_cancel_appointment": { tokens: 275, motivo: BASE },
   "crm_confirm_appointment": { tokens: 318, motivo: BASE },
@@ -353,7 +354,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // impresso na falha foi 50474), não somado à mão: 50474 = 49845 + 272 + 357.
 // +508 de `crm_link_contact_to_lead` (#1506 F3). MEDIDO pelo próprio teste nesta
 // árvore, não somado à mão: 50982 = 50474 + 508.
-const TETO_TOTAL = 50982;
+const TETO_TOTAL = 51719;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

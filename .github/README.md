@@ -9,7 +9,8 @@ um FORK que acompanha o projeto original todo dia, sem perder o que é nosso.
 
 ## O que o oSystems acrescenta
 - **Layout Obsidian Glassmorphism** na Inbox e no painel de CRM: janela de vidro fosco sobre fundo
-  ambiente (Quente, Escuro, Aurora ou Padrão), cross-fade ao trocar de conversa, Nota interna em areia,
+  ambiente (Quente, Escuro ou Aurora; "Padrão" = o visual de sempre, que é o inicial — cada atendente liga
+  no botão "Fundo ambiente" do topo da Inbox ou no Ctrl/Cmd+K), cross-fade ao trocar de conversa, Nota interna em areia,
   Command Palette (Ctrl/Cmd+K) com fundo, painel do contato, sugestão de resposta e saltar para conversa.
   Código em `app/osystems/`, `components/osystems/`, `lib/osystems/`; regras em `.agent/rules/osystems-ui.md`.
 - **Marca e aparência**: cores do tema editáveis com trava de contraste, densidade, fonte, cantos,

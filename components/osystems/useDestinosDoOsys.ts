@@ -3,10 +3,10 @@
  * oSystems — os destinos que a Command Palette ganha (item 4.4 do layout):
  * alternar o fundo ambiente, recolher/abrir o painel do contato, pedir a
  * sugestão de resposta e saltar para qualquer conversa carregada na Inbox.
- * Os três últimos só existem com a Inbox na tela.
+ * Todos só existem com a Inbox na tela (`useInboxNaTela`); fora dela a paleta é
+ * exatamente a do produto.
  */
 import { useMemo, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
 
 import type { DestinoDaPaleta, GrupoDaPaleta } from "@/components/shell/PaletaDeDestinos";
 import { useT } from "@/hooks/i18n/useT";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/osystems/comandos";
 import { ChatCircle, IdentificationCard, PaintBrush, Sparkle } from "@/lib/ui/icons";
 import { useAmbiente } from "./useAmbiente";
+import { useInboxNaTela } from "./useInboxNaTela";
 
 export const GRUPO_DO_OSYS: GrupoDaPaleta = { id: "osystems", label: "Inbox" };
 
@@ -25,7 +26,7 @@ const SEM_CONVERSAS: never[] = [];
 
 export function useDestinosDoOsys(): DestinoDaPaleta[] {
   const t = useT();
-  const naInbox = (usePathname() ?? "").startsWith("/app/inbox");
+  const naInbox = useInboxNaTela();
   const { escolher } = useAmbiente();
   const conversas = useSyncExternalStore(assinarConversasDaPaleta, conversasDaPaleta, () => SEM_CONVERSAS);
 
@@ -39,7 +40,8 @@ export function useDestinosDoOsys(): DestinoDaPaleta[] {
       icon: PaintBrush,
       acao: () => escolher(a),
     }));
-    if (!naInbox) return fundos;
+    // Fora da Inbox a paleta fica como a do produto: o fundo só pinta a Inbox.
+    if (!naInbox) return [];
     return [
       {
         href: "osys:painel",

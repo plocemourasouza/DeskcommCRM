@@ -39,6 +39,8 @@ vi.mock("@/hooks/inbox/useSendMessage", () => ({
   useSendMessage: () => ({
     mutate: h.enviar,
     mutateAsync: async (payload: unknown) => h.enviar(payload),
+    // Fila de anexos (merge 12/12/2026): cada arquivo sai pelo envio otimista do hook.
+    enviarEmSequencia: (itens: unknown[]) => itens.forEach((item) => h.enviar(item)),
     isPending: false,
   }),
 }));
@@ -370,11 +372,15 @@ describe("envio (#3009): combinada vai para a fila e sai pelo caminho de sempre"
     await waitFor(() => expect(h.enviar).toHaveBeenCalledTimes(2));
     expect(h.enviar.mock.calls.map((chamada) => chamada[0])).toEqual([
       expect.objectContaining({
-        type: "image",
         body: "Olha os dois, Ana",
         conversation_id: CONV,
+        file: expect.objectContaining({ type: expect.stringMatching(/^image\//) }),
       }),
-      expect.objectContaining({ type: "audio", body: undefined, conversation_id: CONV }),
+      expect.objectContaining({
+        body: undefined,
+        conversation_id: CONV,
+        file: expect.objectContaining({ type: expect.stringMatching(/^audio\//) }),
+      }),
     ]);
   });
 

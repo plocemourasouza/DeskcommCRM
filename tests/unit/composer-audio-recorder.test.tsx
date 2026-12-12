@@ -101,18 +101,18 @@ describe("AudioRecorder", () => {
   });
 
   it.each(["troca", "revalidação"])("conclui o envio confirmado durante %s", async (mudanca) => {
-    let terminarUpload!: (value: Awaited<ReturnType<typeof uploadMock>>) => void;
-    uploadMock.mockImplementationOnce(() => new Promise((resolve) => { terminarUpload = resolve; }));
+    // oSystems (merge): o clique entrega a gravação ao envio otimista NA HORA, com a
+    // conversa capturada; trocar de conversa ou revalidar depois não perde nem desvia.
     const view = render(<AudioRecorder conversationId="conv-1" />);
     fireEvent.click(screen.getByRole("button", { name: /gravar áudio/i }));
     fireEvent.click(await screen.findByRole("button", { name: /enviar áudio/i }));
-    expect(uploadMock).toHaveBeenCalledOnce();
+    expect(sendMock).toHaveBeenCalledOnce();
     view.rerender(<AudioRecorder conversationId={mudanca === "troca" ? "conv-2" : "conv-1"}
       suspenso={mudanca === "revalidação"} />);
-    await act(async () => terminarUpload({ storage_path: "anexo.ogg", media_mime: "audio/ogg",
-      media_size_bytes: 2, kind: "audio" }));
+    await act(async () => undefined);
     expect(sendMock).toHaveBeenCalledOnce();
-    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ conversation_id: "conv-1" }), expect.anything());
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ conversation_id: "conv-1", type: "audio" }));
+    expect(uploadMock).not.toHaveBeenCalled();
   });
 
   it("cancelar descarta sem upload", async () => {
@@ -134,8 +134,8 @@ describe("AudioRecorder", () => {
     view.rerender(<AudioRecorder conversationId="conv-1" />);
     expect(FakeRecorder.instances[0]?.state).toBe("recording");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /enviar áudio/i })));
-    expect(uploadMock).toHaveBeenCalledOnce();
     expect(sendMock).toHaveBeenCalledOnce();
+    expect(uploadMock).not.toHaveBeenCalled();
   });
 
   it("desmontar durante a gravação libera o microfone", async () => {
@@ -180,8 +180,9 @@ describe("AudioRecorder", () => {
     await act(async () => {
       fireEvent.click(enviar);
     });
-    await waitFor(() => expect(uploadMock).toHaveBeenCalled());
-    expect(uploadMock.mock.calls[0]![0]).toMatchObject({ filename: "ptt.m4a", notaDeVoz: true });
+    // o hook de envio sobe o blob: o nome pelo mime real e a marca de nota de voz vão com ele
+    await waitFor(() => expect(sendMock).toHaveBeenCalled());
+    expect(sendMock.mock.calls[0]![0]).toMatchObject({ filename: "ptt.m4a", notaDeVoz: true });
   });
 
   it("Chrome: webm continua ptt.webm, também marcado como nota de voz", async () => {
@@ -197,7 +198,8 @@ describe("AudioRecorder", () => {
     await act(async () => {
       fireEvent.click(enviar);
     });
-    await waitFor(() => expect(uploadMock).toHaveBeenCalled());
-    expect(uploadMock.mock.calls[0]![0]).toMatchObject({ filename: "ptt.webm", notaDeVoz: true });
+    // o hook de envio sobe o blob: o nome pelo mime real e a marca de nota de voz vão com ele
+    await waitFor(() => expect(sendMock).toHaveBeenCalled());
+    expect(sendMock.mock.calls[0]![0]).toMatchObject({ filename: "ptt.webm", notaDeVoz: true });
   });
 });

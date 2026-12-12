@@ -21,12 +21,18 @@ const deps = vi.hoisted(() => ({
   uploadMutateAsync: vi.fn(),
   sendMutate: vi.fn(),
   noteMutate: vi.fn(),
+  sequencia: vi.fn(),
 }));
 
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 
 vi.mock("@/hooks/inbox/useSendMessage", () => ({
-  useSendMessage: () => ({ mutate: deps.sendMutate, mutateAsync: deps.sendMutate, isPending: false }),
+  useSendMessage: () => ({
+    mutate: deps.sendMutate,
+    mutateAsync: deps.sendMutate,
+    enviarEmSequencia: deps.sequencia,
+    isPending: false,
+  }),
 }));
 vi.mock("@/hooks/inbox/useCreateNote", () => ({
   useCreateNote: () => ({ mutate: deps.noteMutate, mutateAsync: deps.noteMutate, isPending: false }),
@@ -123,6 +129,7 @@ beforeEach(() => {
   deps.uploadMutateAsync.mockReset();
   deps.sendMutate.mockReset();
   deps.noteMutate.mockReset();
+  deps.sequencia.mockReset();
   deps.uploadMutateAsync.mockResolvedValue({
     storage_path: "conv-1/anexo.pdf",
     media_mime: "application/pdf",
@@ -145,12 +152,12 @@ describe("o botão + entrega vários anexos na fila do compositor (#4364)", () =
     ]);
 
     await userEvent.click(screen.getByRole("button", { name: "Enviar anexos" }));
-    await waitFor(() => expect(deps.sendMutate).toHaveBeenCalledTimes(2));
-
-    const enviados = deps.uploadMutateAsync.mock.calls.map(
-      ([entrada]) => (entrada as { file: File }).file.name,
-    );
-    expect(enviados).toEqual(["contrato.pdf", "proposta.pdf"]);
+    // oSystems (merge): a fila vai INTEIRA ao `enviarEmSequencia`, que sobe e manda
+    // um arquivo por vez, na ordem — cada um com a sua bolha otimista.
+    await waitFor(() => expect(deps.sequencia).toHaveBeenCalledTimes(1));
+    const fila = deps.sequencia.mock.calls[0]![0] as { conversation_id: string; file: File }[];
+    expect(fila.map((e) => e.file.name)).toEqual(["contrato.pdf", "proposta.pdf"]);
+    expect(fila.map((e) => e.conversation_id)).toEqual(["conv-1", "conv-1"]);
   });
 
   it("controle: UM arquivo pelo menu continua produzindo uma prévia e um envio", async () => {
@@ -163,26 +170,24 @@ describe("o botão + entrega vários anexos na fila do compositor (#4364)", () =
     ]);
 
     await userEvent.click(screen.getByRole("button", { name: "Enviar anexos" }));
-    await waitFor(() => expect(deps.sendMutate).toHaveBeenCalledTimes(1));
-    expect(deps.uploadMutateAsync).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(deps.sequencia).toHaveBeenCalledTimes(1));
+    expect((deps.sequencia.mock.calls[0]![0] as { file: File }[]).map((e) => e.file.name)).toEqual(["unico.pdf"]);
   });
 
   it("continua uma fila confirmada depois de deixar a conversa", async () => {
-    let liberar!: () => void;
-    const primeiro = new Promise<void>((resolve) => { liberar = resolve; });
-    deps.uploadMutateAsync.mockImplementationOnce(async () => {
-      await primeiro;
-      return { storage_path: "conv-1/primeiro.pdf", media_mime: "application/pdf",
-        media_size_bytes: 17, kind: "document" };
-    });
+    // oSystems (merge): a fila confirmada é entregue INTEIRA ao hook no clique —
+    // quem sobe e manda é o `enviarEmSequencia`, que não depende do compositor
+    // montado. Sair da conversa depois do clique não perde nenhum arquivo.
     const { container, unmount } = renderComposer();
     await escolherPeloMenu(container, [arquivo("primeiro.pdf"), arquivo("segundo.pdf")]);
     await userEvent.click(screen.getByRole("button", { name: "Enviar anexos" }));
-    expect(deps.uploadMutateAsync).toHaveBeenCalledOnce();
+    expect(deps.sequencia).toHaveBeenCalledOnce();
     unmount();
-    await act(async () => liberar());
-    await waitFor(() => expect(deps.sendMutate).toHaveBeenCalledTimes(2));
-    expect(deps.sendMutate.mock.calls.map(([dados]) => dados.conversation_id)).toEqual(["conv-1", "conv-1"]);
+    await act(async () => undefined);
+    const fila = deps.sequencia.mock.calls[0]![0] as { conversation_id: string; file: File }[];
+    expect(fila.map((e) => e.conversation_id)).toEqual(["conv-1", "conv-1"]);
+    expect(fila.map((e) => e.file.name)).toEqual(["primeiro.pdf", "segundo.pdf"]);
+    expect(deps.uploadMutateAsync).not.toHaveBeenCalled();
   });
 
   it("restaura o anexo ainda não enviado com o destino de nota interna", async () => {

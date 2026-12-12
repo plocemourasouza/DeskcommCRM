@@ -182,6 +182,12 @@ for (const tela of TELAS) {
       await compositor.getByRole("button", { name: /nota interna/i }).click();
       await expect(compositor).toHaveAttribute("data-modo", "note");
       await expect(page.getByPlaceholder(/nota interna/i)).toBeVisible();
+      // a pílula ativa vira areia com texto escuro (o par do tema escuro não passava de 4,5:1)
+      await expect
+        .poll(() =>
+          compositor.getByRole("button", { name: /nota interna/i }).evaluate((el) => getComputedStyle(el).color),
+        )
+        .toBe("rgb(28, 25, 23)");
       await expect
         .poll(() => compositor.evaluate((el) => getComputedStyle(el).backgroundColor))
         .toBe("rgba(229, 212, 190, 0.1)");

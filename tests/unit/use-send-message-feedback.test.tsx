@@ -83,6 +83,7 @@ describe("useSendMessage — feedback de envio", () => {
     expect(postMock).toHaveBeenCalledWith(
       "/api/v1/messages",
       expect.objectContaining({ type: "image", media_storage_path: "org/conv/a.jpg", body: "legenda" }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
     );
     // o arquivo local nunca vai no corpo do POST
     expect(JSON.stringify(postMock.mock.calls[0]![1])).not.toContain("blob:");

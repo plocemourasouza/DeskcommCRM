@@ -281,21 +281,6 @@ export const CONFERENCIAS_DE_SAIDA: readonly ConferenciaDeSaida[] = [
     camada: null,
   },
   {
-    nome: "acao_nao_executada",
-    rotulo: "Não dizer que fez o que não foi feito",
-    oQueProtege:
-      'Pega o "e-mail registrado", "agendei", "cancelei", "convite enviado" ou "passei para a equipe" ' +
-      "quando nenhuma ferramenta fez isso de verdade nesta resposta.",
-    escolha: null,
-    // Não há interruptor nesta tela: o modo mora na configuração da organização
-    // (`organizations.settings.agente.acao_afirmada_modo`). Dizer "não se desliga"
-    // seria mentira — ela nasce só anotando e pode passar a barrar.
-    escolhaEmOutraTela: "Nesta versão ela só anota; barrar se liga na configuração da organização.",
-    porQueNaoSeDesliga:
-      "Sem custo. Anotando, nenhuma mensagem é barrada; barrando, o assistente refaz a resposta, e se insistir a equipe é chamada.",
-    camada: null,
-  },
-  {
     nome: "horario_da_agenda",
     rotulo: "Só oferecer horário que a agenda devolveu",
     oQueProtege:
@@ -318,6 +303,21 @@ export const CONFERENCIAS_DE_SAIDA: readonly ConferenciaDeSaida[] = [
     porQueNaoSeDesliga:
       "É a mesma promessa vazia do 'vou pedir pro responsável': o cliente fica esperando um " +
       "contato que nunca acontece. Regra fixa, sem custo.",
+    camada: null,
+  },
+  {
+    nome: "acao_nao_executada",
+    rotulo: "Não dizer que fez o que não foi feito",
+    oQueProtege:
+      'Pega o "e-mail registrado", "agendei", "cancelei", "convite enviado" ou "passei para a equipe" ' +
+      "quando nenhuma ferramenta fez isso de verdade nesta resposta.",
+    escolha: null,
+    // Não há interruptor nesta tela: o modo mora na configuração da organização
+    // (`organizations.settings.agente.acao_afirmada_modo`). Dizer "não se desliga"
+    // seria mentira — ela nasce só anotando e pode passar a barrar.
+    escolhaEmOutraTela: "Nesta versão ela só anota; barrar se liga na configuração da organização.",
+    porQueNaoSeDesliga:
+      "Sem custo. Anotando, nenhuma mensagem é barrada; barrando, o assistente refaz a resposta, e se insistir a equipe é chamada.",
     camada: null,
   },
   {
@@ -365,6 +365,7 @@ export const CONFERENCIAS_DE_SAIDA: readonly ConferenciaDeSaida[] = [
  */
 export const NUNCA_FAZ: Readonly<Record<string, string>> = {
   stop: "Insistir com quem pediu para parar",
+  aviso_repetido_em_caso: "Repetir ao cliente o mesmo aviso do caso em aberto",
   lgpd: "Escrever para contato apagado ou sem base legal",
   pacing: "Disparar mensagens sem espaçar o envio",
   messaging_window: "Furar a janela de 24 horas do WhatsApp",
@@ -383,6 +384,7 @@ export const NUNCA_FAZ: Readonly<Record<string, string>> = {
   agenda_stall: "Prometer checar a agenda sem checar de verdade",
   horario_da_agenda: "Oferecer horário que a agenda não devolveu",
   registro_sem_efeito: "Afirmar registro que a ferramenta não confirmou",
+  acao_nao_executada: "Afirmar ação que a ferramenta não fez",
   disclosure: "Esconder que é um assistente quando perguntam",
 };
 

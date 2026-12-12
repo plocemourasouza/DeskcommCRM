@@ -196,6 +196,12 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
       "workflow chamava desde 2026-08-27, e `test:db` sozinho mede um banco VAZIO — constraint " +
       "que só quebra com linha existente passava verde.",
   },
+  "osystems-sync.yml::sync": {
+    condicao: "github.repository == 'plocemourasouza/DeskcommCRM'",
+    efeito:
+      "Sync diário do fork oSystems (main = upstream e PR de sync para osystems/main). A condição " +
+      "só o desliga FORA do fork — num clone do upstream ele não tem o que sincronizar.",
+  },
   "vigia-de-colisao.yml::vigia": {
     condicao: null,
     efeito:

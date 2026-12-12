@@ -4,7 +4,9 @@
  * default, nenhum atributo: a saída é a de antes.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render as renderCru } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 
 import { Sidebar } from "@/components/shell/Sidebar";
 import { GavetaDeNavegacao } from "@/components/shell/MobileSidebar";
@@ -16,7 +18,10 @@ const authRef: { user: Pick<AuthUser, "is_platform_admin">; activeOrg: ActiveOrg
 };
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => authRef, usePermission: () => false }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/app/inbox" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/app/inbox",
+  useRouter: () => ({ prefetch: () => undefined, push: () => undefined }),
+}));
 vi.mock("@/components/connections/ConnectionHealthDot", () => ({ ConnectionHealthDot: () => null }));
 vi.mock("@/components/shell/ContadorDeCasos", () => ({ ContadorDeCasos: () => null }));
 vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null }));
@@ -24,6 +29,10 @@ vi.mock("@/app/actions/shell/toggleSidebar", () => ({ toggleSidebar: vi.fn() }))
 vi.mock("@/components/shell/VersionFooter", () => ({ VersionFooter: () => null }));
 
 afterEach(cleanup);
+
+// A Sidebar do upstream passou a ler dados com react-query (prefetch por intenção, contadores).
+const render = (ui: ReactElement) =>
+  renderCru(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 describe("Sidebar — barraLateral", () => {
   it("escura: a raiz <aside> leva data-theme=dark", () => {

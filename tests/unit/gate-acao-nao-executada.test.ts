@@ -119,10 +119,11 @@ describe("acaoNaoExecutadaGate", () => {
 });
 
 describe("posição na cadeia", () => {
-  it("está na cadeia global, depois do agenda_stall e antes do disclosure", () => {
+  it("está na cadeia global, depois do agenda_stall e do registro_sem_efeito e antes do disclosure", () => {
     const nomes = BEFORE_SEND_GATES.map((g) => g.name);
     expect(BEFORE_SEND_GATES).toContain(acaoNaoExecutadaGate);
-    expect(nomes.indexOf("acao_nao_executada")).toBe(nomes.indexOf(agendaStallGate.name) + 1);
+    expect(nomes.indexOf("acao_nao_executada")).toBeGreaterThan(nomes.indexOf(agendaStallGate.name));
+    expect(nomes.indexOf("acao_nao_executada")).toBe(nomes.indexOf("registro_sem_efeito") + 1);
     expect(nomes.indexOf("acao_nao_executada")).toBe(nomes.indexOf(disclosureGate.name) - 1);
   });
 

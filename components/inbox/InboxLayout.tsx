@@ -47,6 +47,7 @@ import { InboxKeyboardShortcuts } from "./InboxKeyboardShortcuts";
 import { useVidroDaInbox } from "@/components/osystems/useVidroDaInbox";
 import { useTrocaSuave } from "@/components/osystems/useTrocaSuave";
 import { useComandosDaInbox } from "@/components/osystems/useComandosDaInbox";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 
 import { ShortcutsHelpDialog } from "./ShortcutsHelpDialog";
 import { EncaminharDialog } from "./EncaminharDialog";
@@ -1138,7 +1139,7 @@ function InboxNoEscopo({
     () =>
       conversasDaLista.map((c) => ({
         id: c.id,
-        nome: c.contacts?.name || c.contacts?.display_name || c.contacts?.phone_number || t("Conversa"),
+        nome: nomeDoContato(c.contacts) ?? t("Conversa"),
       })),
     [conversasDaLista, t],
   );

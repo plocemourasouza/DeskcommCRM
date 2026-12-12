@@ -134,13 +134,13 @@ describe("forma da cadeia before_send", () => {
     expect(nomes.indexOf("agenda_stall")).toBe(nomes.indexOf("commercial_restriction") + 1);
   });
 
-  it("acao_nao_executada fica logo depois do agenda_stall e antes do disclosure — o agenda_stall veta primeiro o que é dele", () => {
+  it("acao_nao_executada fica logo depois do registro_sem_efeito e antes do disclosure — os gates de agenda/registro vetam primeiro o que é deles", () => {
     // Uma tentativa nunca leva dois vetos: o primeiro interrompe a cadeia. Com o
     // agenda_stall antes, o "está confirmado" sem ferramenta de agenda chamada
     // continua com o veto (e o ensino) dele; este pega o que sobra — ferramenta
     // chamada que FALHOU, ou ferramenta de outra natureza.
     const nomes = BEFORE_SEND_GATES.map((g) => g.name);
-    expect(nomes.indexOf("acao_nao_executada")).toBe(nomes.indexOf("agenda_stall") + 1);
+    expect(nomes.indexOf("acao_nao_executada")).toBe(nomes.indexOf("registro_sem_efeito") + 1);
     expect(nomes.indexOf("disclosure")).toBe(nomes.indexOf("acao_nao_executada") + 1);
   });
 

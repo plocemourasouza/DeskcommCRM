@@ -103,6 +103,17 @@ function conteudoCresceu() {
 }
 
 const rolar = vi.fn();
+
+/**
+ * "Seguiu o fim": desde o merge com o upstream (12/12/2026) quem segue o fim
+ * quando o conteúdo CRESCE sem item novo é o `useThreadAutoScroll` dele, que
+ * fixa `scrollTop = scrollHeight` no ResizeObserver; item NOVO continua indo
+ * por `scrollIntoView({ block: "end" })`. Os dois contam como seguir o fim.
+ */
+function seguiuOFim(): boolean {
+  const porScrollIntoView = rolar.mock.calls.some((c) => (c[0] as { block?: string } | undefined)?.block === "end");
+  return porScrollIntoView || geo.scrollTop === geo.scrollHeight;
+}
 const scrollIntoViewOriginal = Element.prototype.scrollIntoView;
 
 describe("ChatThread: o fio segue o fim quando o conteúdo cresce", () => {
@@ -142,7 +153,7 @@ describe("ChatThread: o fio segue o fim quando o conteúdo cresce", () => {
     geo.scrollHeight = 2379; // + a linha "Falhou · Tentar de novo"
     conteudoCresceu();
 
-    expect(rolar).toHaveBeenCalledWith(expect.objectContaining({ block: "end" }));
+    expect(seguiuOFim()).toBe(true);
   });
 
   it("item novo MAIS ALTO que 120px (a bolha de um anexo) chegando para quem está no fim: rola", () => {
@@ -161,18 +172,22 @@ describe("ChatThread: o fio segue o fim quando o conteúdo cresce", () => {
     const { container } = render(<ChatThread conversationId="c-1" />, { wrapper });
     rolar.mockClear();
 
-    geo.scrollTop = 900; // subiu ~1400px
-    fireEvent.scroll(container.querySelector(".overflow-y-auto")!);
+    geo.scrollTop = 900; // subiu ~1400px — com a roda do mouse (gesto do usuário)
+    const scroller = container.querySelector(".overflow-y-auto")!;
+    fireEvent.wheel(scroller);
+    fireEvent.scroll(scroller);
     geo.scrollHeight = 2379;
     conteudoCresceu();
 
     expect(rolar).not.toHaveBeenCalled();
+    expect(geo.scrollTop).toBe(900);
   });
 
   it("quem subiu e VOLTOU ao fim passa a seguir o fim de novo", () => {
     const { container } = render(<ChatThread conversationId="c-1" />, { wrapper });
     const scroller = container.querySelector(".overflow-y-auto")!;
     geo.scrollTop = 900;
+    fireEvent.wheel(scroller);
     fireEvent.scroll(scroller);
     geo.scrollTop = 2069; // de volta ao fim
     fireEvent.scroll(scroller);
@@ -181,6 +196,6 @@ describe("ChatThread: o fio segue o fim quando o conteúdo cresce", () => {
     geo.scrollHeight = 2379;
     conteudoCresceu();
 
-    expect(rolar).toHaveBeenCalledWith(expect.objectContaining({ block: "end" }));
+    expect(seguiuOFim()).toBe(true);
   });
 });

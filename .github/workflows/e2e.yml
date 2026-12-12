@@ -1524,6 +1524,7 @@ jobs:
       # nem de vizinha. PREVISÃO, não medida: ~1 min de caso.
       SPECS_PARTE_6: >-
         marca-neutros.spec.ts
+        osystems-layout.spec.ts
         inbox-anexo-feedback.spec.ts
         inbox-varios-anexos.spec.ts
         inbox-rola-ate-o-envio.spec.ts

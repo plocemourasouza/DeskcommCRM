@@ -232,6 +232,7 @@
       "DELETE /api/v1/settings/sons",
       "GET /api/v1/attendants/availability",
       "GET /api/v1/attendants/sectors",
+      "GET /api/v1/settings/acao-afirmada",
       "GET /api/v1/settings/atendimento",
       "GET /api/v1/settings/campanhas",
       "GET /api/v1/settings/links-de-contato",
@@ -245,6 +246,7 @@
       "GET /api/v1/settings/task-plans",
       "GET /api/v1/team/assignable",
       "PATCH /api/v1/attendants/availability/[id]",
+      "PATCH /api/v1/settings/acao-afirmada",
       "PATCH /api/v1/settings/agenda-apresentacao",
       "PATCH /api/v1/settings/assistente-do-crm",
       "PATCH /api/v1/settings/atendimento",
@@ -1794,6 +1796,16 @@
       ],
       "resposta": []
     },
+    "/api/v1/settings/acao-afirmada": {
+      "corpo": [
+        {
+          "nome": "entradaSchema",
+          "origem": "local",
+          "hash": "ed80028b761170e2"
+        }
+      ],
+      "resposta": []
+    },
     "/api/v1/settings/agenda-apresentacao": {
       "corpo": [
         {
@@ -1899,7 +1911,7 @@
         {
           "nome": "routingConfigSchema",
           "origem": "@/lib/schemas",
-          "hash": "4e0ab2881e855169"
+          "hash": "1a3ddf11e8b1c87f"
         }
       ],
       "resposta": []

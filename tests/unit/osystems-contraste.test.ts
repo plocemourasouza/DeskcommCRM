@@ -86,8 +86,12 @@ describe("contraste AA do vidro oSystems", () => {
     });
   }
 
-  it("pílulas sólidas: não lidas (sage) e fila selecionada (invertida)", () => {
+  it("pílulas sólidas: não lidas (sage), Nota interna ativa (areia) e fila selecionada (invertida)", () => {
     expect(contraste(hex("#09090b"), hex("#c7d9c4"))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(hex("#1c1917"), hex("#e5d4be"))).toBeGreaterThanOrEqual(4.5);
+    expect(readFileSync("app/osystems/osystems.css", "utf8")).toMatch(
+      /button\.bg-warning \{\s*background: var\(--pastel-sand\);\s*color: #1c1917;/,
+    );
     expect(contraste(hex("#09090b"), hex("#ffffff"))).toBeGreaterThanOrEqual(4.5);
   });
 

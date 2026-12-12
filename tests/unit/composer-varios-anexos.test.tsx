@@ -24,19 +24,23 @@ vi.mock("@/hooks/inbox/useSendMessage", () => ({
   useSendMessage: () => ({ mutate: sendMock, enviarEmSequencia: sequenciaMock, isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useCreateNote", () => ({
-  useCreateNote: () => ({ mutate: createNoteMock, isPending: false }),
+  // A nota de cada anexo sai por `mutateAsync` (o laço do upstream, em ordem).
+  useCreateNote: () => ({ mutate: createNoteMock, mutateAsync: async (v: unknown) => createNoteMock(v), isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useUploadMedia", () => ({
   useUploadMedia: () => ({ mutateAsync: uploadMock, isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useMessageTemplates", () => ({
+  // Sem grupo (#3245, upstream): a barra e o slash-menu são os de antes dos grupos.
+  useGruposDeRespostas: () => ({ data: [] }),
   useMessageTemplates: () => ({ data: [], isLoading: false }),
 }));
 vi.mock("@/hooks/inbox/useDraftReply", () => ({
   useDraftReply: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 // A fixture exercita um atendente autorizado a consultar modelos de mensagem.
-vi.mock("@/hooks/auth/AuthProvider", () => ({ usePermission: () => true }));
+// `usePaisDaOrgAtiva` (upstream): o exemplo de telefone da escolha de contato; sem organização, o Brasil.
+vi.mock("@/hooks/auth/AuthProvider", () => ({ usePermission: () => true, usePaisDaOrgAtiva: () => null }));
 
 import { Composer } from "@/components/inbox/Composer";
 import { MAXIMO_DE_MIDIAS } from "@/lib/templates/midias";
@@ -152,7 +156,8 @@ describe("Composer: o \"+\" aceita vários arquivos", () => {
     expect(avisos[0]).toContain("Tipo de arquivo não suportado.");
     expect(avisos[1]).toContain("vazia.png");
     expect(avisos[2]).toContain("filme.mp4");
-    expect(avisos[2]).toContain("Arquivo acima de 50MB.");
+    // A frase é a do teto do servidor (`recusaDeAnexoGrande`, #5305 do upstream).
+    expect(avisos[2]).toContain("O arquivo excede o limite de 50 MB.");
 
     fireEvent.click(within(dialog).getByRole("button", { name: /^enviar$/i }));
     await waitFor(() =>

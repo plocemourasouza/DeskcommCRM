@@ -182,6 +182,7 @@ test("(1) duas fotos pelo \"+\": duas bolhas na ordem da escolha, legenda só na
   await abrirConversa(page);
 
   const envios: { body: unknown; media_size_bytes: unknown }[] = [];
+  let respondidos = 0;
   await page.route("**/api/v1/messages", async (r: Route) => {
     if (r.request().method() !== "POST") return r.continue();
     const pedido = r.request().postDataJSON() as { body?: unknown; media_size_bytes?: unknown };
@@ -190,6 +191,7 @@ test("(1) duas fotos pelo \"+\": duas bolhas na ordem da escolha, legenda só na
     const corpo = (await real.json()) as { data?: Record<string, unknown> };
     if (corpo.data) corpo.data.status = "sent";
     await r.fulfill({ response: real, json: corpo });
+    respondidos += 1;
   });
 
   const legenda = `duas-${SUFIXO}`;
@@ -200,12 +202,14 @@ test("(1) duas fotos pelo \"+\": duas bolhas na ordem da escolha, legenda só na
   expect(await larguraDaImagem(primeira), "a primeira bolha não é a primeira foto").toBe(120);
   expect(await larguraDaImagem(segunda), "a segunda bolha não é a segunda foto").toBe(160);
   await expect.poll(() => envios.length, { timeout: 15_000 }).toBe(2);
+  await expect.poll(() => respondidos, { timeout: 30_000 }).toBe(2);
   console.info(`[inbox-varios-anexos] envios = ${JSON.stringify(envios)}`);
   expect(envios[0]!.body).toBe(legenda);
   expect(envios[1]!.body).toBeNull();
   expect(envios[0]!.media_size_bytes).toBe(FOTO_1.buffer.length);
   expect(envios[1]!.media_size_bytes).toBe(FOTO_2.buffer.length);
-  await segunda.scrollIntoViewIfNeeded();
+  // A 2ª bolha troca o id provisório pelo real (assenta) bem agora: o nó pode ser trocado no meio do gesto.
+  await expect(async () => segunda.scrollIntoViewIfNeeded()).toPass({ timeout: 10_000 });
   await page.screenshot({ path: evidencia("2-duas-bolhas-na-ordem.png") });
 });
 
@@ -228,15 +232,17 @@ test("(2) o primeiro falha: o segundo não sai e a bolha dele diz por quê", asy
 
   const { primeira, segunda, textos } = await bolhasDaLeva(page, legenda);
   expect(textos[1]).not.toContain(legenda);
-  await expect(primeira.getByText("Falhou")).toBeVisible({ timeout: 15_000 });
-  await expect(segunda.getByText("Falhou")).toBeVisible({ timeout: 15_000 });
+  await expect(primeira.getByText("Falhou", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(segunda.getByText("Falhou", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(primeira.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
   await expect(segunda.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
   expect(await larguraDaImagem(primeira)).toBe(120);
   expect(await larguraDaImagem(segunda)).toBe(160);
   expect(posts, "o segundo arquivo saiu depois de o primeiro falhar").toBe(1);
 
-  await segunda.getByText("Falhou").hover();
+  // O motivo agora fica à vista na própria bolha (o dedo não abre Tooltip) — e continua no Tooltip.
+  await expect(segunda.getByTestId("motivo-da-falha")).toHaveText("Não saiu porque o arquivo anterior falhou.");
+  await segunda.getByText("Falhou", { exact: true }).hover();
   await expect(page.getByRole("tooltip")).toContainText("Não saiu porque o arquivo anterior falhou.");
   await page.screenshot({ path: evidencia("4-segunda-nao-saiu.png") });
 });

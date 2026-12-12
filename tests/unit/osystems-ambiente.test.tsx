@@ -5,9 +5,6 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const nav = vi.hoisted(() => ({ pathname: "/app/inbox" }));
-vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
-
 import {
   AMBIENTE_PADRAO,
   CHAVE_DO_AMBIENTE,
@@ -19,36 +16,42 @@ import {
 import { useAmbiente } from "@/components/osystems/useAmbiente";
 import { aplicarVidro, useVidroDaInbox } from "@/components/osystems/useVidroDaInbox";
 import { SeletorDeAmbiente } from "@/components/osystems/SeletorDeAmbiente";
+import { inboxNaTela, marcarInboxNaTela } from "@/lib/osystems/inbox-na-tela";
+
+let desmarcar: (() => void) | null = null;
 
 beforeEach(() => {
   window.localStorage.clear();
   document.documentElement.setAttribute("data-theme", "light");
   document.documentElement.removeAttribute("data-osys-ambiente");
   document.body.className = "";
-  nav.pathname = "/app/inbox";
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  desmarcar?.();
+  desmarcar = null;
+  vi.restoreAllMocks();
+});
 
 describe("lib/osystems/ambiente", () => {
-  it("sem escolha, valor estranho ou armazenamento quebrado = o padrão (Quente)", () => {
-    expect(AMBIENTE_PADRAO).toBe("quente");
-    expect(lerAmbiente(null)).toBe("quente");
-    expect(lerAmbiente({ getItem: () => "neon" })).toBe("quente");
+  it("sem escolha, valor estranho ou armazenamento quebrado = o visual de sempre (Padrão, sem vidro)", () => {
+    expect(AMBIENTE_PADRAO).toBe("padrao");
+    expect(lerAmbiente(null)).toBe("padrao");
+    expect(lerAmbiente({ getItem: () => "neon" })).toBe("padrao");
     expect(
       lerAmbiente({
         getItem: () => {
           throw new Error("SecurityError");
         },
       }),
-    ).toBe("quente");
+    ).toBe("padrao");
     expect(lerAmbiente({ getItem: () => "aurora" })).toBe("aurora");
   });
 
-  it("o botão percorre Quente → Escuro → Aurora → Padrão → Quente", () => {
+  it("o botão percorre Padrão → Quente → Escuro → Aurora → Padrão", () => {
+    expect(proximoAmbiente("padrao")).toBe("quente");
     expect(proximoAmbiente("quente")).toBe("escuro");
     expect(proximoAmbiente("escuro")).toBe("aurora");
     expect(proximoAmbiente("aurora")).toBe("padrao");
-    expect(proximoAmbiente("padrao")).toBe("quente");
   });
 
   it("cada fundo tem a sua classe .ambient-*; o padrão não tem vidro", () => {
@@ -106,18 +109,37 @@ describe("useVidroDaInbox + useAmbiente", () => {
 
 describe("SeletorDeAmbiente (botão do topo)", () => {
   it("na Inbox mostra o fundo atual e alterna a cada clique", () => {
+    desmarcar = marcarInboxNaTela();
     render(<SeletorDeAmbiente />);
     const botao = screen.getByTestId("osys-seletor-de-ambiente");
-    expect(botao.getAttribute("data-ambiente")).toBe("quente");
-    expect(botao.getAttribute("aria-label")).toBe("Fundo ambiente: Quente");
+    expect(botao.getAttribute("data-ambiente")).toBe("padrao");
+    expect(botao.getAttribute("aria-label")).toBe("Fundo ambiente: Padrão");
     fireEvent.click(botao);
-    expect(botao.getAttribute("data-ambiente")).toBe("escuro");
-    expect(window.localStorage.getItem(CHAVE_DO_AMBIENTE)).toBe("escuro");
+    expect(botao.getAttribute("data-ambiente")).toBe("quente");
+    expect(window.localStorage.getItem(CHAVE_DO_AMBIENTE)).toBe("quente");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
+
+  it("sem escolha a Inbox não muda nada no documento (o e2e do upstream mede a Inbox no claro)", () => {
+    const { result, unmount } = renderHook(() => useVidroDaInbox());
+    expect(result.current).toEqual({ ambiente: "padrao", vidro: false });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(document.documentElement.hasAttribute("data-osys-ambiente")).toBe(false);
+    unmount();
   });
 
   it("fora da Inbox não aparece", () => {
-    nav.pathname = "/app/kanban";
+    expect(inboxNaTela()).toBe(false);
     const { container } = render(<SeletorDeAmbiente />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("aparece quando a Inbox monta e some quando ela desmonta (sem depender da rota)", () => {
+    const { container } = render(<SeletorDeAmbiente />);
+    expect(container.innerHTML).toBe("");
+    const inbox = renderHook(() => useVidroDaInbox());
+    expect(screen.getByTestId("osys-seletor-de-ambiente")).toBeTruthy();
+    act(() => inbox.unmount());
     expect(container.innerHTML).toBe("");
   });
 });

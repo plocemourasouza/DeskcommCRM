@@ -14,6 +14,7 @@
 import { useEffect } from "react";
 
 import { classeDoAmbiente, temVidro, type Ambiente } from "@/lib/osystems/ambiente";
+import { marcarInboxNaTela } from "@/lib/osystems/inbox-na-tela";
 import { useAmbiente } from "./useAmbiente";
 
 export function aplicarVidro(raiz: HTMLElement, corpo: HTMLElement, ambiente: Ambiente): () => void {
@@ -33,6 +34,8 @@ export function aplicarVidro(raiz: HTMLElement, corpo: HTMLElement, ambiente: Am
 
 export function useVidroDaInbox(): { ambiente: Ambiente; vidro: boolean } {
   const { ambiente } = useAmbiente();
+  // Publica "a Inbox está na tela" (botão do topo e Command Palette leem daqui).
+  useEffect(() => marcarInboxNaTela(), []);
   useEffect(() => aplicarVidro(document.documentElement, document.body, ambiente), [ambiente]);
   return { ambiente, vidro: temVidro(ambiente) };
 }

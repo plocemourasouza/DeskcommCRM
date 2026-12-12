@@ -22,6 +22,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendMock = vi.fn().mockResolvedValue(undefined);
+const sequenciaMock = vi.fn();
 const uploadMock = vi.fn();
 const getMock = vi.fn();
 const fetchMock = vi.fn();
@@ -70,7 +71,12 @@ const RECURSOS = [
 ];
 
 vi.mock("@/hooks/inbox/useSendMessage", () => ({
-  useSendMessage: () => ({ mutate: sendMock, mutateAsync: sendMock, isPending: false }),
+  useSendMessage: () => ({
+    mutate: sendMock,
+    mutateAsync: sendMock,
+    enviarEmSequencia: sequenciaMock,
+    isPending: false,
+  }),
 }));
 vi.mock("@/hooks/inbox/useCreateNote", () => ({
   useCreateNote: () => ({ mutate: vi.fn(), isPending: false }),
@@ -110,12 +116,20 @@ function renderComposer() {
   );
 }
 
-/** O que cada envio levou, na ordem: o tipo do anexo e o `body`. */
+/**
+ * O que cada envio levou, na ordem: o tipo do anexo e o `body`.
+ *
+ * oSystems (merge): a RESPOSTA com anexo é otimista — a fila inteira vai ao
+ * `enviarEmSequencia` (uma bolha por arquivo, o hook sobe e manda em ordem). O
+ * tipo sai do arquivo local, como o hook o monta.
+ */
 function enviados() {
-  return sendMock.mock.calls.map(([dados]) => {
-    const { type, body } = dados as { type: string; body?: string };
-    return { type, body };
-  });
+  return sequenciaMock.mock.calls.flatMap(([fila]) =>
+    (fila as { file: File; body?: string }[]).map(({ file, body }) => ({
+      type: file.type.startsWith("audio/") ? "audio" : "image",
+      body,
+    })),
+  );
 }
 
 async function uploadFile({ file }: { file: File }) {
@@ -173,10 +187,11 @@ describe("Composer: a legenda vai só com o anexo que a leva (#3151)", () => {
     ]);
   });
 
-  it("keeps the edited caption when an image upload fails after sending audio", async () => {
-    uploadMock
-      .mockImplementationOnce(uploadFile)
-      .mockRejectedValueOnce(new Error("Simulated image upload failure"));
+  it("keeps the edited caption on the image it travels with (the bubble owns the retry)", async () => {
+    // oSystems (merge): o upload sai DENTRO do envio otimista. Uma falha da
+    // imagem vira a bolha dela com "Tentar de novo", que reenvia o MESMO envio
+    // (arquivo e legenda editada) — por isso a legenda editada tem de estar no
+    // envio da IMAGEM já no clique, e o diálogo fecha.
     renderComposer();
 
     fireEvent.click(screen.getByRole("button", { name: /áudio e tabela/i }));
@@ -189,19 +204,13 @@ describe("Composer: a legenda vai só com o anexo que a leva (#3151)", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Enviar" }));
     });
 
-    expect(uploadMock).toHaveBeenCalledTimes(2);
-    expect(enviados()).toEqual([{ type: "audio", body: undefined }]);
-    const remaining = screen.getByRole("dialog");
-    expect(within(remaining).getByLabelText("Legenda")).toHaveValue("Segue a tabela revisada");
-
-    await act(async () => {
-      fireEvent.click(within(remaining).getByRole("button", { name: "Enviar" }));
-    });
-
+    expect(sequenciaMock).toHaveBeenCalledTimes(1);
+    expect(uploadMock).not.toHaveBeenCalled();
     expect(enviados()).toEqual([
       { type: "audio", body: undefined },
       { type: "image", body: "Segue a tabela revisada" },
     ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("(c) fila [imagem, áudio] sem a imagem: o texto volta ao campo e o diálogo segue com o áudio", async () => {
@@ -227,5 +236,6 @@ describe("Composer: a legenda vai só com o anexo que a leva (#3151)", () => {
     const restante = screen.getByRole("dialog");
     expect(within(restante).queryByLabelText("Legenda")).toBeNull();
     expect(sendMock).not.toHaveBeenCalled();
+    expect(sequenciaMock).not.toHaveBeenCalled();
   });
 });

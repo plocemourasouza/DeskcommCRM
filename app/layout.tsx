@@ -25,11 +25,13 @@ import {
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { ThemeProvider } from "@/lib/theme";
+// A Aparencia (upstream) e a marca (nossa) declaram as MESMAS variaveis --fonte-* com os mesmos
+// arquivos; o import da marca vem DEPOIS para a familia dela prevalecer (uma declaracao vence).
+import { VARIAVEIS_DAS_FONTES_DA_APARENCIA } from "./fontes-da-aparencia";
 import { CLASSES_DAS_FONTES_DA_MARCA } from "./fontes-da-marca";
 import { Providers } from "./providers";
 import { PublicEnvScript } from "./public-env-script";
 import { EstiloDoTemaDaPlataforma } from "./tema-da-plataforma";
-import { VARIAVEIS_DAS_FONTES_DA_APARENCIA } from "./fontes-da-aparencia";
 import { GEIST_DO_OSYS } from "@/components/osystems/fonte-geist";
 import "./globals.css";
 

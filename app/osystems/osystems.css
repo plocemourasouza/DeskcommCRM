@@ -208,6 +208,12 @@ html[data-osys-ambiente] [data-osys-inbox] [data-testid="composer"][data-modo="n
   background: rgba(229, 212, 190, 0.1);
   border-color: rgba(229, 212, 190, 0.3);
 }
+/* O botão "Nota interna" ativo vira a pílula de areia (texto escuro): o par
+   warning/warning-fg do tema escuro fica abaixo de 4,5:1 sobre o vidro. */
+html[data-osys-ambiente] [data-osys-inbox] [data-testid="composer"] button.bg-warning {
+  background: var(--pastel-sand);
+  color: #1c1917;
+}
 html[data-osys-ambiente] [data-osys-inbox] [data-testid="composer"][data-modo="note"] textarea::placeholder {
   color: #e5d4be;
   opacity: 0.85;

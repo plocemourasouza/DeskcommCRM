@@ -167,6 +167,7 @@ describe("painel de segurança — o que se confere antes de enviar", () => {
     // oSystems: `aviso_repetido_em_caso` (nossa, ver `before-send.ts`) entra na lista.
     expect(fixas.map((c) => c.nome)).toEqual([
       "stop",
+      "aviso_repetido_em_caso",
       "lgpd",
       "pacing",
       "messaging_window",
@@ -177,7 +178,6 @@ describe("painel de segurança — o que se confere antes de enviar", () => {
       "promise",
       "concessao_sem_lastro",
       "case_promise",
-      "aviso_repetido_em_caso",
       "internal_vocabulary",
       "agenda_stall",
       "horario_da_agenda",

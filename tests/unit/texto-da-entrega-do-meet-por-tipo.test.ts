@@ -22,12 +22,13 @@ import { describe, expect, it } from "vitest";
 import { textoDoCompromisso } from "@/lib/agenda/texto-do-compromisso";
 import { textoDoEnvioDoMeet } from "@/lib/agent-engine/agent/meet-delivery";
 
-/** 23/11/2026, 19:30 em America/Sao_Paulo. */
+/** 23/11/2026, 19:30 em America/Sao_Paulo. oSystems: `{{quando}}` e a frase de fábrica usam o formato
+ * amigável ("segunda-feira, 23/11, 19:30" e "horário de Brasília", 67d5915472). */
 const EM = "2026-11-23T22:30:00.000Z";
 const LINK = "https://meet.google.com/abc-defg-hij";
 
 const PADRAO_ENTREGA =
-  "Sua reunião está marcada para 23/11/2026, 19:30 (America/Sao_Paulo). Link do Google Meet: https://meet.google.com/abc-defg-hij";
+  "Sua reunião está marcada para segunda-feira, 23/11, 19:30 (horário de Brasília). Link do Google Meet: https://meet.google.com/abc-defg-hij";
 
 describe("texto da entrega do Meet por tipo de agendamento", () => {
   it("o texto do tipo vence a frase de fábrica, com as variáveis preenchidas", () => {
@@ -101,7 +102,7 @@ describe("texto da entrega do Meet por tipo de agendamento", () => {
     });
 
     expect(texto).toBe(
-      "O horário da sua reunião mudou. Agora é 23/11/2026, 19:30 (America/Sao_Paulo). Link do Google Meet: https://meet.google.com/abc-defg-hij",
+      "O horário da sua reunião mudou. Agora é segunda-feira, 23/11, 19:30 (horário de Brasília). Link do Google Meet: https://meet.google.com/abc-defg-hij",
     );
   });
 
@@ -179,7 +180,7 @@ describe("texto da entrega do Meet por tipo de agendamento", () => {
     });
 
     expect(texto).toBe(
-      `Seu diagnóstico rápido é 23/11/2026, 19:30.\nLink do Google Meet: ${LINK}`,
+      `Seu diagnóstico rápido é segunda-feira, 23/11, 19:30.\nLink do Google Meet: ${LINK}`,
     );
   });
 
@@ -205,7 +206,7 @@ describe("texto da entrega do Meet por tipo de agendamento", () => {
       molde: "Sua visita é {{quando}}.",
     });
 
-    expect(texto).toBe("Sua visita é 23/11/2026, 19:30.");
+    expect(texto).toBe("Sua visita é segunda-feira, 23/11, 19:30.");
     expect(texto).not.toMatch(/link|meet/i);
   });
 });

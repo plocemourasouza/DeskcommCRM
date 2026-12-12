@@ -1,21 +1,21 @@
 "use client";
 /**
- * oSystems — o botão do topo que alterna o fundo ambiente (Quente / Escuro /
- * Aurora / Padrão). Só aparece na Inbox, que é a tela desenhada em vidro.
+ * oSystems — o botão do topo que alterna o fundo ambiente (Padrão / Quente /
+ * Escuro / Aurora). Só aparece com a Inbox na tela (a tela desenhada em vidro);
+ * quem diz isso é `useInboxNaTela`, não a rota — sem depender de `next/navigation`.
  */
-import { usePathname } from "next/navigation";
-
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { proximoAmbiente, ROTULO_DO_AMBIENTE } from "@/lib/osystems/ambiente";
 import { PaintBrush } from "@/lib/ui/icons";
 import { useAmbiente } from "./useAmbiente";
+import { useInboxNaTela } from "./useInboxNaTela";
 
 export function SeletorDeAmbiente() {
   const t = useT();
-  const pathname = usePathname() ?? "";
+  const naInbox = useInboxNaTela();
   const { ambiente, escolher } = useAmbiente();
-  if (!pathname.startsWith("/app/inbox")) return null;
+  if (!naInbox) return null;
   const rotulo = t(ROTULO_DO_AMBIENTE[ambiente]);
   return (
     <Button

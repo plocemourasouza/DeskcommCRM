@@ -187,7 +187,8 @@ it("⛔ compromisso PRESENCIAL: a mensagem SAI, e não fala de link", async () =
   expect(textos, "nada saiu — o worker bloqueou por falta de link").toHaveLength(1);
   expect(textos[0]).not.toMatch(/meet\.google\.com/i);
   expect(textos[0]).not.toMatch(/link/i);
-  expect(textos[0]).toMatch(/America\/Sao_Paulo/);
+  // oSystems: o fuso sai amigavel ("horario de Brasilia") desde 67d5915472; o tecnico vale para outros fusos.
+  expect(textos[0]).toMatch(/horário de Brasília|America\/Sao_Paulo/);
   expect(
     (await pool.query("select meeting_delivery->>'state' s from calendar_appointments where id=$1", [f.id])).rows[0].s,
   ).toBe("sent");

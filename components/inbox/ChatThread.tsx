@@ -3,7 +3,8 @@
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
 import type { Locale } from "date-fns";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 import { format, isToday, isYesterday } from "date-fns";
@@ -142,7 +143,13 @@ export function ChatThread({
   const deleteNote = useDeleteNote(conversationId ?? "");
   const { editar, apagar, ocultar, restaurar, reenviar, reagir } = useAlterarMensagem(conversationId);
   // "Tentar de novo" da bolha LOCAL (otimista): o mesmo envio, arquivo incluso.
-  const enviar = useSendMessage();
+  // O envio (`useSendMessage`) mora em `ReenvioLocal`, montado só enquanto há
+  // bolha otimista no fio — quem renderiza o fio sem envio nenhum (telas de
+  // leitura, testes do upstream sem QueryClient) não paga o hook de mutação.
+  const reenvioLocal = useRef<((id: string) => void) | null>(null);
+  const registrarReenvio = useCallback((fn: ((id: string) => void) | null) => {
+    reenvioLocal.current = fn;
+  }, []);
   const canManage = activeOrg != null && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
   // Reenviar é envio: a rota exige `agent`, e quem só lê não ganha um botão que ela recusa.
   const podeEnviar = activeOrg != null && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent;
@@ -156,6 +163,8 @@ export function ChatThread({
     () => q.data?.pages.flatMap((p) => p.data) ?? [],
     [q.data],
   );
+  const temCliente = useContext(QueryClientContext) !== undefined;
+  const temBolhaLocal = temCliente && messages.some((m) => m.metadata?._optimistic === true);
 
   /**
    * BUSCA NO QUE JÁ ESTÁ NA TELA (#1793). Não vai ao servidor: filtra as
@@ -390,6 +399,7 @@ export function ChatThread({
 
   return (
     <div {...sinalDoCanal} className="relative flex h-full min-h-0 min-w-0 flex-col">
+      {temBolhaLocal && <ReenvioLocal registrar={registrarReenvio} />}
       {termo && (
         <div className="px-4 py-1 text-xs text-muted-foreground" role="status">
           {t("Resultados nas mensagens carregadas")}: {resultados.size}
@@ -483,7 +493,7 @@ export function ChatThread({
                     ? () => apagar.mutateAsync(item.data.id).then(() => undefined)
                     : undefined}
                   onTentarDeNovo={item.data.metadata?._optimistic === true
-                    ? (m) => enviar.retry(m.id)
+                    ? (m) => reenvioLocal.current?.(m.id)
                     : undefined}
                   onOcultar={canManage && item.data.direction === "inbound"
                     ? () => ocultar.mutateAsync(item.data.id).then(() => undefined)
@@ -514,4 +524,18 @@ export function ChatThread({
       )}
     </div>
   );
+}
+
+/**
+ * O envio que o "Tentar de novo" da bolha local usa — o MESMO `retry` do hook
+ * (reenvia o mesmo arquivo). Fica montado enquanto houver bolha otimista: do
+ * envio até a mensagem real assentar, então a retentativa nunca perde o hook.
+ */
+function ReenvioLocal({ registrar }: { registrar: (fn: ((id: string) => void) | null) => void }) {
+  const { retry } = useSendMessage();
+  useEffect(() => {
+    registrar(retry);
+    return () => registrar(null);
+  }, [retry, registrar]);
+  return null;
 }

@@ -82,6 +82,28 @@ async function corpoDoEnvio(input: SendArgs): Promise<Omit<SendArgs, "file" | "f
   };
 }
 
+/**
+ * A LEVA NÃO SE EMBARALHA AO ASSENTAR. O fio ordena por `sent_at`
+ * (`mergeThreadItems`), e a mensagem real chega com o relógio do SERVIDOR — depois
+ * do instante em que as bolhas seguintes da leva nasceram. Sem isto, o 1º arquivo
+ * enviado pulava para depois do 2º ainda pendente. As bolhas ainda PENDENTES que
+ * ficariam antes da real passam a valer logo depois dela, na ordem em que estão.
+ */
+function depoisDaReal(pages: PaginaDeMensagens[], real: Message): PaginaDeMensagens[] {
+  const base = Date.parse(real.sent_at);
+  if (Number.isNaN(base)) return pages;
+  let passo = 0;
+  return pages.map((page) => ({
+    ...page,
+    data: page.data.map((m) => {
+      const pendente = m.metadata?._optimistic === true && m.status === "queued";
+      if (!pendente || Date.parse(m.sent_at) > base) return m;
+      passo += 1;
+      return { ...m, sent_at: new Date(base + passo).toISOString() };
+    }),
+  }));
+}
+
 /** O motivo da bolha que nem chegou a sair: a anterior da MESMA leva falhou. */
 const MOTIVO_DA_FILA_INTERROMPIDA = "Não saiu porque o arquivo anterior falhou.";
 
@@ -267,7 +289,7 @@ export function useSendMessage() {
           }),
         }));
         if (!trocou) pages[0] = { ...pages[0]!, data: [...pages[0]!.data, real] };
-        return { ...old, pages };
+        return { ...old, pages: depoisDaReal(pages, real) };
       });
     },
     [qc],

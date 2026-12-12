@@ -40,12 +40,13 @@ const deps = vi.hoisted(() => ({
   uploadMutateAsync: vi.fn(),
   sendMutate: vi.fn(),
   noteMutate: vi.fn(),
+  sequencia: vi.fn(),
 }));
 
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 
 vi.mock("@/hooks/inbox/useSendMessage", () => ({
-  useSendMessage: () => ({ mutate: deps.sendMutate, isPending: false }),
+  useSendMessage: () => ({ mutate: deps.sendMutate, enviarEmSequencia: deps.sequencia, isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useCreateNote", () => ({
   useCreateNote: () => ({ mutate: deps.noteMutate, isPending: false }),
@@ -173,19 +174,25 @@ async function caminhoDaPrevia() {
   const destino = screen.getByTestId("previa-destino").textContent;
   const arquivos = screen.getAllByTestId("previa-arquivo").map((n) => n.textContent);
   await userEvent.click(screen.getByText("Enviar anexo"));
-  const envio = deps.uploadMutateAsync.mock.calls[0]?.[0] as
+  // oSystems (merge): a NOTA sobe aqui (upload + createNote); a RESPOSTA vai inteira
+  // ao `enviarEmSequencia`, que sobe e manda dentro do hook (bolha otimista).
+  const nota = deps.uploadMutateAsync.mock.calls[0]?.[0] as
     | { conversationId: string; file: File; destino: string }
     | undefined;
-  return {
-    previa: { destino, arquivos },
-    envio: envio ? { conversationId: envio.conversationId, nome: envio.file.name, destino: envio.destino } : null,
-  };
+  const resposta = (deps.sequencia.mock.calls[0]?.[0] as { conversation_id: string; file: File }[] | undefined)?.[0];
+  const envio = nota
+    ? { conversationId: nota.conversationId, nome: nota.file.name, destino: nota.destino }
+    : resposta
+      ? { conversationId: resposta.conversation_id, nome: resposta.file.name, destino: "mensagem" }
+      : null;
+  return { previa: { destino, arquivos }, envio };
 }
 
 beforeEach(() => {
   deps.uploadMutateAsync.mockReset();
   deps.sendMutate.mockReset();
   deps.noteMutate.mockReset();
+  deps.sequencia.mockReset();
   deps.uploadMutateAsync.mockResolvedValue({
     storage_path: "conv-1/contrato.pdf",
     media_mime: "application/pdf",
@@ -206,6 +213,7 @@ describe("o drop cai na MESMA função de anexo do botão", () => {
     const caminhoDoBotao = await caminhoDaPrevia();
     peloBotao.unmount();
     deps.uploadMutateAsync.mockClear();
+    deps.sequencia.mockClear();
 
     // ── PELO DROP ─────────────────────────────────────────────────────────
     renderComposer();
@@ -223,7 +231,7 @@ describe("o drop cai na MESMA função de anexo do botão", () => {
       nome: "contrato.pdf",
       destino: "mensagem",
     });
-    expect(deps.uploadMutateAsync).toHaveBeenCalledTimes(1);
+    expect(deps.sequencia).toHaveBeenCalledTimes(1);
   });
 
   it("em NOTA INTERNA o drop sai pela rota da nota, como o botão", async () => {
@@ -263,6 +271,7 @@ describe("a conversa bloqueada não aceita drop", () => {
     expect(screen.queryByTestId("previa")).toBeNull();
     expect(deps.uploadMutateAsync).not.toHaveBeenCalled();
     expect(deps.sendMutate).not.toHaveBeenCalled();
+    expect(deps.sequencia).not.toHaveBeenCalled();
     expect(deps.noteMutate).not.toHaveBeenCalled();
   });
 
@@ -272,7 +281,7 @@ describe("a conversa bloqueada não aceita drop", () => {
 
     expect(screen.getByTestId("previa-arquivo").textContent).toBe("contrato.pdf");
     await userEvent.click(screen.getByText("Enviar anexo"));
-    expect(deps.uploadMutateAsync).toHaveBeenCalledTimes(1);
+    expect(deps.sequencia).toHaveBeenCalledTimes(1);
   });
 
   it("⭐ janela de 24h fechada barra o drop na RESPOSTA e libera na NOTA", () => {

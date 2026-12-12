@@ -56,6 +56,7 @@ vi.mock('@/lib/agent-engine/agent/human-handoff', async importOriginal => ({
 }));
 vi.mock('@/lib/agent-engine/guardrails/camadas-da-org', () => ({
   lerCamadasDaOrg: vi.fn(async () => ({})), camadaLigada: vi.fn(() => false),
+  CAMADA_RESTRICAO_COMERCIAL: 'restricao_comercial',
 }));
 vi.mock('@/lib/agent-engine/agent/fuso-da-org', () => ({ fusoDaOrganizacao: vi.fn(async () => 'UTC') }));
 vi.mock('@/lib/ai/elegibilidade/consulta-pg', () => ({ decidirElegibilidadeDaConversa: mocks.elegibilidade }));
@@ -125,6 +126,8 @@ function cenario(opts: {
       return { rows: [], rowCount: 1 };
     }
     if (sql.includes('id<>$3')) return { rows: [] };
+    // #3143 (upstream): a guarda pergunta se ESTE job já gravou decisão; nesta conversa, não.
+    if (sql.includes('from ai_router_decisions')) return { rows: [] };
     return { rows: [{ id: 'msg-1', active_ai_agent_id: estado.aderido, active_intent: estado.intencao,
       body: 'Quero um orçamento para um projeto novo', type: 'text' }] };
   });

@@ -11,10 +11,18 @@ import type { Icone } from "@/lib/ui/icons";
  * Lucide. Os 186 arquivos que importam daqui não mudam — e é isso que mantém o
  * fork mesclável com a `main` a cada versão.
  *
- * Exceção medida: o Lucide 1.x não tem logo de marca. As quatro marcas abaixo
+ * Exceção medida: o Lucide 1.x não tem logo de marca. As marcas abaixo
  * seguem desenhadas pelo Phosphor, porque logo de terceiro não é ícone de UI.
  */
-const MARCAS = new Set(["WhatsappLogo", "InstagramLogo", "MessengerLogo", "GoogleLogo"]);
+const MARCAS = new Set([
+  "WhatsappLogo",
+  "InstagramLogo",
+  "MessengerLogo",
+  "GoogleLogo",
+  // canais novos do upstream (#4094): logo de terceiro, não ícone de UI
+  "TelegramLogo",
+  "TiktokLogo",
+]);
 
 async function exportados(): Promise<[string, Icone][]> {
   const mod = (await import("@/lib/ui/icons")) as unknown as Record<string, Icone>;
