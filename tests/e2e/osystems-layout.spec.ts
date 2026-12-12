@@ -1,16 +1,22 @@
 /**
- * oSystems — o layout Obsidian Glassmorphism da Inbox provado pela tela (Fase 61).
+ * oSystems — o layout Obsidian Glassmorphism da Inbox provado pela tela (Fases 61 e 62).
  *
  * Capturas em `evidence/osystems-layout/`, em 1366×768 e 1920×1080:
- *   1. a Inbox nos 3 fundos (Quente, Escuro, Aurora) com uma conversa aberta;
+ *   0. a MARCA da instalação ("oSystems CRM", sem logo): login e barra lateral
+ *      com wordmark em texto + símbolo neutro (nunca o logo do produto original);
+ *   1. a Inbox nos 3 fundos (Quente, Escuro, Aurora) com uma conversa aberta,
+ *      dentro da janela de vidro (margem 12 px, cantos 22 px, borda hairline);
  *   2. a conversa SELECIONADA na fila (vidro claro + pílula invertida);
- *   3. o modo Nota interna (compositor em areia);
+ *   3. o modo Nota interna (a ÁREA do compositor em areia, campo e envio também);
  *   4. o painel de CRM recolhido e aberto — pela Command Palette (Ctrl+K);
- * e as medidas que sustentam cada captura (atributos que o CSS lê). O "Padrão"
- * (sem vidro) prova que o visual de sempre continua disponível.
+ * e as medidas que sustentam cada captura. Toda captura espera a troca de
+ * conversa (cross-fade) e as animações finitas TERMINAREM (achado 5 da F62).
+ * O "Padrão" (sem vidro) prova que o visual de sempre continua disponível.
  *
  * Fixtures: canal, contato, duas conversas e mensagens da organização do `agent`,
  * criados no `beforeAll` e apagados no `afterAll` (como em `inbox-varios-anexos`).
+ * A marca: `platform_branding.app_name` = "oSystems CRM" no banco de TESTE, e o
+ * valor anterior volta no `afterAll` (as specs de marca medem o padrão).
  */
 import { randomInt, randomUUID } from "node:crypto";
 import * as fs from "node:fs";
@@ -31,11 +37,14 @@ const EVIDENCIA = path.join(process.cwd(), "evidence", "osystems-layout");
 const credenciais = credenciaisSupabaseDeTeste();
 const db = createClient(credenciais.url, credenciais.serviceRole, { auth: { persistSession: false } });
 
+const MARCA = "oSystems CRM";
 const SUFIXO = randomUUID().slice(0, 8);
 let orgId = "";
 let canal = "";
 const contatos: string[] = [];
 const conversas: string[] = [];
+let nomeAntes: string | null = null;
+let tinhaLinhaDeMarca = false;
 
 const TELAS = [
   { nome: "1366", width: 1366, height: 768 },
@@ -61,20 +70,65 @@ async function login(page: Page): Promise<void> {
   await page.waitForURL(/\/app\//);
 }
 
-/** Abre a Inbox (aba Todas) com a conversa escolhida e espera o compositor. */
+/**
+ * Espera a tela ASSENTAR antes de medir ou capturar (achado 5 da F62): nenhuma
+ * coluna em troca (`data-osys-trocando`), fontes carregadas e nenhuma animação
+ * FINITA rodando (as infinitas — indicador pulsante, spinner — não contam).
+ */
+async function assentar(page: Page): Promise<void> {
+  await expect(page.locator("[data-osys-trocando]")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => {
+      const vezes = a.effect?.getComputedTiming().iterations ?? 1;
+      return vezes === Infinity || a.playState !== "running";
+    }),
+  );
+  // a transição CSS do cross-fade (180 ms) também é uma animação; folga de 1 quadro
+  await page.waitForTimeout(50);
+}
+
+/**
+ * Abre a Inbox na aba Fila (as conversas da spec são abertas e sem atendente) com
+ * a conversa escolhida e espera o compositor. "Todas" não é aba do papel `agent`:
+ * com `filter=all` nenhuma aba ficava ativa na captura (achado 2 da F62).
+ */
 async function abrirInbox(page: Page, conversa: string): Promise<void> {
-  await page.goto(`/app/inbox?filter=all&id=${conversa}`);
+  await page.goto(`/app/inbox?filter=queue&id=${conversa}`);
   await expect(page.getByRole("textbox", { name: "Mensagem" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("message-bubble").first()).toBeVisible({ timeout: 30_000 });
+  await assentar(page);
 }
 
 async function comFundo(page: Page, fundo: string): Promise<void> {
   await page.addInitScript((f) => window.localStorage.setItem("osys:ambiente", f), fundo);
 }
 
+/** Contraste WCAG entre uma cor CSS `rgb(...)` e um fundo [r,g,b]. */
+function contraste(cor: string, fundo: [number, number, number]): number {
+  const [r, g, b] = (cor.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) as [number, number, number];
+  const lum = ([x, y, z]: number[]) => {
+    const c = (v: number) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * c(x!) + 0.7152 * c(y!) + 0.0722 * c(z!);
+  };
+  const [a1, a2] = [lum([r, g, b]), lum(fundo)].sort((m, n) => n - m) as [number, number];
+  return (a1 + 0.05) / (a2 + 0.05);
+}
+// O ponto mais claro que a leitura do chat alcança no fundo Quente (camadas compostas).
+const LEITURA_PIOR: [number, number, number] = [26, 24, 25];
+
 test.describe.configure({ mode: "default" });
 
 test.beforeAll(async () => {
+  const { data: linha } = await db.from("platform_branding").select("id, app_name").eq("id", 1).maybeSingle();
+  tinhaLinhaDeMarca = Boolean(linha);
+  nomeAntes = (linha as { app_name: string | null } | null)?.app_name ?? null;
+  const { error: erroMarca } = await db.from("platform_branding").upsert({ id: 1, app_name: MARCA });
+  if (erroMarca) throw new Error(`platform_branding: ${erroMarca.message}`);
+
   const { data, error } = await db
     .from("user_organizations")
     .select("organization_id")
@@ -132,6 +186,46 @@ test.afterAll(async () => {
   for (const c of conversas) await db.from("conversations").delete().eq("id", c);
   for (const c of contatos) await db.from("contacts").delete().eq("id", c);
   if (canal) await db.from("channel_sessions").delete().eq("id", canal);
+  if (tinhaLinhaDeMarca) await db.from("platform_branding").update({ app_name: nomeAntes }).eq("id", 1);
+  else await db.from("platform_branding").delete().eq("id", 1);
+});
+
+test("(0) marca da instalação sem logo: login, aba, PWA e barra com o nome — nunca o logo do produto", async ({ page }) => {
+  // A marca do servidor é lida com memo de ~30 s: espera o manifest refletir o nome.
+  test.setTimeout(150_000);
+  await expect
+    .poll(
+      async () => {
+        const r = await page.request.get("/manifest.webmanifest");
+        return ((await r.json()) as { name?: string }).name;
+      },
+      { timeout: 60_000, intervals: [2_000] },
+    )
+    .toBe(MARCA);
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/login");
+  await expect(page).toHaveTitle(new RegExp(MARCA));
+  await expect(page.getByText(MARCA).first()).toBeVisible();
+  await page.screenshot({ path: evidencia("0-marca-login-1366.png") });
+
+  await page.locator("#email").fill(creds.users.agent!.email);
+  await page.locator("#password").fill(creds.password);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.waitForURL(/\/app\//);
+  await expect(page).toHaveTitle(new RegExp(MARCA));
+  const barra = page.locator('[data-casca="menu"]');
+  await expect(barra.locator("[data-osys-wordmark]")).toHaveText(MARCA);
+  await expect(barra.locator("[data-osys-simbolo]").first()).toHaveText("O");
+  // nem o logotipo/símbolo do produto (svg com nome), nem <img> de logo
+  await expect(barra.locator("svg[role=img]")).toHaveCount(0);
+  await expect(barra.locator("img[data-logo]")).toHaveCount(0);
+
+  // com o vidro ligado o wordmark fica branco gelo
+  await comFundo(page, "quente");
+  await abrirInbox(page, conversas[0]!);
+  await expect(barra.locator("[data-osys-wordmark]")).toHaveCSS("color", "rgb(244, 246, 251)");
+  await page.screenshot({ path: evidencia("0-marca-barra-1366.png") });
 });
 
 for (const tela of TELAS) {
@@ -156,6 +250,62 @@ for (const tela of TELAS) {
         expect(await fundoDe('[data-coluna="conversa"]')).toContain("0.8");
         expect(await fundoDe('[data-coluna="lista"]')).toContain("0.56");
         await expect(page.getByTestId("osys-seletor-de-ambiente")).toHaveAttribute("data-ambiente", fundo);
+
+        // a janela de vidro: margem 12 px sobre o fundo, cantos 22 px, borda hairline
+        const raiz = page.locator('[data-casca="raiz"]');
+        await expect(raiz).toHaveCSS("border-top-left-radius", "22px");
+        await expect(raiz).toHaveCSS("margin-left", "12px");
+        await expect(raiz).toHaveCSS("border-top-color", "rgba(255, 255, 255, 0.08)");
+        const caixa = await raiz.boundingBox();
+        expect(caixa!.x).toBe(12);
+        expect(caixa!.y).toBe(12);
+        expect(Math.round(caixa!.height)).toBe(tela.height - 24);
+        // o compositor inteiro cabe na janela (nada cortado embaixo)
+        const comp = await page.getByTestId("composer").boundingBox();
+        expect(comp!.y + comp!.height).toBeLessThanOrEqual(tela.height - 12);
+        if (fundo !== "escuro") {
+          expect(await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
+            "radial-gradient",
+          );
+        }
+
+        // fila: a busca na largura da coluna, abas numa linha só
+        const busca = page.getByRole("textbox", { name: "Buscar conversas" });
+        expect((await busca.boundingBox())!.width).toBeGreaterThan(200);
+        const topos = await page
+          .locator('[data-coluna="lista"] [role="tablist"] [role="tab"]:visible')
+          .evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
+        expect(topos).toHaveLength(1);
+        // a aba ativa é a pílula clara e está INTEIRA dentro da faixa visível
+        const ativa = page.locator('[data-coluna="lista"] [role="tab"][data-state="active"]');
+        await expect(ativa).toHaveCount(1);
+        await expect(ativa).toHaveCSS("background-color", "rgba(255, 255, 255, 0.14)");
+        const dentro = await ativa.evaluate((el) => {
+          const a = el.getBoundingClientRect();
+          const l = el.closest('[role="tablist"]')!.getBoundingClientRect();
+          return a.left >= l.left - 1 && a.right <= l.right + 1;
+        });
+        expect(dentro).toBe(true);
+
+        // cabeçalho do chat no estado final: nome opaco, sem desfoque e legível (AA)
+        const nome = page.locator('[data-coluna="conversa"] h2').first();
+        const estado = await nome.evaluate((el) => {
+          let opacidade = 1;
+          let filtro = "none";
+          for (let n: Element | null = el; n; n = n.parentElement) {
+            const s = getComputedStyle(n);
+            opacidade *= Number(s.opacity);
+            if (s.filter !== "none") filtro = s.filter;
+          }
+          return { opacidade, filtro, cor: getComputedStyle(el).color };
+        });
+        expect(estado.opacidade).toBe(1);
+        expect(estado.filtro).toBe("none");
+        expect(contraste(estado.cor, LEITURA_PIOR)).toBeGreaterThanOrEqual(4.5);
+        await expect(page.locator('[data-coluna="conversa"] [data-osys-status="aberta"]').first()).toHaveCSS(
+          "color",
+          "rgb(199, 217, 196)",
+        );
         await page.screenshot({ path: evidencia(`1-inbox-${fundo}-${tela.nome}.png`) });
       });
     }
@@ -166,14 +316,19 @@ for (const tela of TELAS) {
       await abrirInbox(page, conversas[0]!);
       const outra = page.locator(`[data-conversation-id="${conversas[1]}"]`).first();
       await outra.click();
+      await assentar(page);
       const atual = page.locator('[data-coluna="lista"] [aria-current="true"]');
       await expect(atual).toHaveCount(1);
       const fundo = await atual.evaluate((el) => getComputedStyle(el).backgroundColor);
       expect(fundo).toBe("rgba(255, 255, 255, 0.1)");
+      // a pílula do canal (cor por style inline) inverte para branco com texto escuro
+      const pilula = atual.locator(".rounded-full.border").filter({ hasText: /Canal oSystems/ }).first();
+      await expect(pilula).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      await expect(pilula).toHaveCSS("color", "rgb(9, 9, 11)");
       await page.screenshot({ path: evidencia(`2-conversa-selecionada-${tela.nome}.png`) });
     });
 
-    test("(3) modo Nota interna: compositor em areia", async ({ page }) => {
+    test("(3) modo Nota interna: a área do compositor em areia", async ({ page }) => {
       await comFundo(page, "quente");
       await login(page);
       await abrirInbox(page, conversas[0]!);
@@ -181,7 +336,8 @@ for (const tela of TELAS) {
       await expect(compositor).toHaveAttribute("data-modo", "reply");
       await compositor.getByRole("button", { name: /nota interna/i }).click();
       await expect(compositor).toHaveAttribute("data-modo", "note");
-      await expect(page.getByPlaceholder(/nota interna/i)).toBeVisible();
+      const campo = page.getByPlaceholder(/nota interna/i);
+      await expect(campo).toBeVisible();
       // a pílula ativa vira areia com texto escuro (o par do tema escuro não passava de 4,5:1)
       await expect
         .poll(() =>
@@ -191,7 +347,21 @@ for (const tela of TELAS) {
       await expect
         .poll(() => compositor.evaluate((el) => getComputedStyle(el).backgroundColor))
         .toBe("rgba(229, 212, 190, 0.1)");
+      // o campo e o envio também mudam (não só a pílula)
+      await expect.poll(() => campo.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
+        "rgba(229, 212, 190, 0.45)",
+      );
+      await expect.poll(() => campo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+        "rgba(229, 212, 190, 0.06)",
+      );
+      await campo.fill("Combinado com o time: retorno amanhã.");
+      await expect(compositor.getByRole("button", { name: "Enviar" })).toHaveCSS(
+        "background-color",
+        "rgb(229, 212, 190)",
+      );
+      await assentar(page);
       await page.screenshot({ path: evidencia(`3-nota-interna-${tela.nome}.png`) });
+      await campo.fill("");
     });
 
     test("(4) painel de CRM recolhido e aberto pela Command Palette", async ({ page }) => {
@@ -211,6 +381,7 @@ for (const tela of TELAS) {
       };
       await alternar();
       await expect.poll(largura).toBeLessThan(60);
+      await assentar(page);
       await page.screenshot({ path: evidencia(`4-painel-recolhido-${tela.nome}.png`) });
       await alternar();
       await expect.poll(largura).toBeGreaterThan(200);
@@ -228,6 +399,9 @@ test("(5) o botão do topo alterna o fundo, e o Padrão desliga o vidro", async 
   await expect(botao).toHaveAttribute("data-ambiente", "padrao");
   await expect(page.locator("html")).not.toHaveAttribute("data-osys-ambiente", /.+/);
   await expect(page.locator("[data-osys-inbox]")).not.toHaveAttribute("data-osys-vidro", /.*/);
+  // sem vidro, a casca volta ao desenho de sempre (sem moldura)
+  await expect(page.locator('[data-casca="raiz"]')).toHaveCSS("margin-left", "0px");
+  await assentar(page);
   await page.screenshot({ path: evidencia("5-padrao-sem-vidro-1366.png") });
   await botao.click(); // padrao -> quente
   await expect(page.locator("html")).toHaveAttribute("data-osys-ambiente", "quente");

@@ -13,6 +13,7 @@ import { ContadorDaFila } from "@/components/shell/ContadorDaFila";
 import { ContadorDeTarefas } from "@/components/shell/ContadorDeTarefas";
 import { VersionFooter } from "@/components/shell/VersionFooter";
 import { LogotipoDoProduto, SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
+import { MarcaEmTexto, SimboloNeutro } from "@/components/osystems/MarcaEmTexto";
 import { marcaEhADoProduto } from "@/lib/branding";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
 import { useAtalhosDoMenu } from "@/lib/branding/atalhos-contexto";
@@ -245,15 +246,8 @@ export function SidebarContent({
             <LogotipoDoProduto nome={nome} className="h-8 w-auto" />
           )
         ) : (
-          <span
-            className={cn(
-              "min-w-0 truncate font-semibold tracking-tight",
-              collapsed && "sr-only",
-            )}
-            title={nome}
-          >
-            {nome}
-          </span>
+          // oSystems (fork): nome proprio sem logo = wordmark + simbolo neutro.
+          <MarcaEmTexto nome={nome} recolhida={collapsed} />
         )}
         {collapsed && !marcaDoProduto && simbolo ? (
           // `alt=""` + `aria-hidden`: o nome já está no `<span className="sr-only">`
@@ -267,13 +261,8 @@ export function SidebarContent({
             className="h-8 w-8 max-w-none shrink-0 object-contain"
           />
         ) : collapsed && !marcaDoProduto ? (
-          <span aria-hidden className="text-lg font-bold text-primary">
-            {/* Spread e não `[0]`: nome começando com emoji ou acento composto
-                quebraria no meio do code point. Mesma regra de `resolveBranding`
-                — a inicial precisa acompanhar o nome que a barra mostra, senão
-                recolher o menu troca a marca. */}
-            {[...nome][0]?.toUpperCase() ?? brand.initial}
-          </span>
+          // oSystems (fork): a inicial vira o simbolo neutro (mesma letra).
+          <SimboloNeutro nome={nome} className="osys-simbolo-grande" />
         ) : null}
         {/* Issue #2722 — o controle de recolher mora no ALTO, como no
             mercado: na linha da logo, à direita, quando a barra está aberta. */}
