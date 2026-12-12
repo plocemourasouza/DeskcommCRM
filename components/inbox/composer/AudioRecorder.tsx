@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,17 @@ import { Microphone, PaperPlaneTilt, Trash } from "@/lib/ui/icons";
 import { useSendMessage } from "@/hooks/inbox/useSendMessage";
 
 const PREFERRED_MIMES = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus"];
+
+/**
+ * A extensão vem do mime que o navegador DE FATO gravou. O Safari do iPhone
+ * (antes do 18.4) ignora os dois preferidos e grava `audio/mp4` — subir isso
+ * como `.webm` mentia o formato para quem lê o arquivo depois.
+ */
+function extensaoDaGravacao(mime: string): "ogg" | "webm" | "m4a" {
+  if (mime.includes("ogg")) return "ogg";
+  if (mime.includes("mp4") || mime.includes("aac") || mime.includes("m4a")) return "m4a";
+  return "webm";
+}
 
 function pickMime(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
@@ -16,10 +27,11 @@ function pickMime(): string | undefined {
 interface Props {
   conversationId: string;
   disabled?: boolean;
+  suspenso?: boolean;
 }
 
 /** Gravação de voz estilo WhatsApp: mic → timer + cancelar/enviar → PTT. */
-export function AudioRecorder({ conversationId, disabled }: Props) {
+export function AudioRecorder({ conversationId, disabled, suspenso = false }: Props) {
   const t = useT();
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -29,13 +41,21 @@ export function AudioRecorder({ conversationId, disabled }: Props) {
   const discardRef = useRef(false);
   const startingRef = useRef(false);
   const captureGeneration = useRef(0);
+  const suspensoRef = useRef(suspenso);
   const send = useSendMessage();
 
+  useLayoutEffect(() => {
+    suspensoRef.current = suspenso;
+    const recorder = recorderRef.current;
+    if (suspenso && recorder?.state === "recording") recorder.pause();
+    if (!suspenso && recorder?.state === "paused") recorder.resume();
+  }, [suspenso]);
+
   useEffect(() => {
-    if (!recording) return;
+    if (!recording || suspenso) return;
     const t = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(t);
-  }, [recording]);
+  }, [recording, suspenso]);
 
   const cleanupStream = () => {
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
@@ -47,19 +67,20 @@ export function AudioRecorder({ conversationId, disabled }: Props) {
     () => () => {
       captureGeneration.current += 1;
       discardRef.current = true;
-      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+      const recorder = recorderRef.current;
+      if (recorder && recorder.state !== "inactive") recorder.stop();
       cleanupStream();
     },
-    [],
+    [conversationId],
   );
 
   async function start() {
-    if (startingRef.current || recording) return;
+    if (startingRef.current || recording || suspensoRef.current) return;
     startingRef.current = true;
     const generation = captureGeneration.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (generation !== captureGeneration.current) {
+      if (generation !== captureGeneration.current || suspensoRef.current) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -75,16 +96,21 @@ export function AudioRecorder({ conversationId, disabled }: Props) {
         cleanupStream();
         setRecording(false);
         setElapsed(0);
-        if (discardRef.current || chunksRef.current.length === 0) return;
+        if (discardRef.current || suspensoRef.current || chunksRef.current.length === 0) return;
         const type = rec.mimeType || "audio/webm";
         const blob = new Blob(chunksRef.current, { type });
         // Otimista: a bolha de áudio entra no fio agora; upload + envio seguem no
         // hook, e a falha vira "Tentar de novo" com o áudio ainda em memória.
+        // O clique já confirmou o envio para a conversa capturada acima; a API
+        // volta a autorizar essa escrita mesmo depois de navegar.
         send.mutate({
           conversation_id: conversationId,
           type: "audio",
           file: blob,
-          filename: `ptt.${type.includes("ogg") ? "ogg" : "webm"}`,
+          filename: `ptt.${extensaoDaGravacao(type)}`,
+          // "É nota de voz": só com esta marca o servidor converte o AAC do
+          // iPhone em opus, o único formato de nota de voz dos canais oficiais.
+          notaDeVoz: true,
         });
       };
       recorderRef.current = rec;
@@ -114,7 +140,7 @@ export function AudioRecorder({ conversationId, disabled }: Props) {
       <Button
         type="button"
         size="icon"
-        className="h-9 w-9 shrink-0"
+        className="shrink-0"
         aria-label={t("Gravar áudio")}
         onClick={start}
         disabled={disabled}
@@ -130,7 +156,7 @@ export function AudioRecorder({ conversationId, disabled }: Props) {
         type="button"
         size="icon"
         variant="ghost"
-        className="h-9 w-9 shrink-0 text-destructive"
+        className="shrink-0 text-destructive"
         aria-label={t("Cancelar gravação")}
         onClick={() => {
           discardRef.current = true;
@@ -146,9 +172,10 @@ export function AudioRecorder({ conversationId, disabled }: Props) {
       <Button
         type="button"
         size="icon"
-        className="h-9 w-9 shrink-0"
+        className="shrink-0"
         aria-label={t("Enviar áudio")}
         onClick={stopIfRecording}
+        disabled={suspenso}
       >
         <PaperPlaneTilt size={16} weight="fill" aria-hidden />
       </Button>

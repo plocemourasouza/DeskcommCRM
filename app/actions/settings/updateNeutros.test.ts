@@ -84,25 +84,25 @@ describe("updateMarcaDaOrganizacao — neutros", () => {
   });
 
   it("grava a chave quando escolhe", async () => {
-    const r = await updateMarcaDaOrganizacao({ ...ORG, neutros: "frio" });
+    const r = await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null,  ...ORG, neutros: "frio" });
     expect(r).toEqual({ ok: true });
     expect(mocks.rpc.mock.calls[0]?.[1].p_marca).toMatchObject({ neutros: "frio" });
   });
 
   it("herdar (null) OMITE a chave — o banco recusa 'neutros' nao-string", async () => {
-    await updateMarcaDaOrganizacao({ ...ORG, neutros: null });
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null,  ...ORG, neutros: null });
     expect("neutros" in mocks.rpc.mock.calls[0]?.[1].p_marca).toBe(false);
   });
 
   it("tudo vazio limpa a marca inteira", async () => {
-    await updateMarcaDaOrganizacao({
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null, 
       app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, raio: null, barra_lateral: null, densidade: null, fonte: null, cores: null,
     });
     expect(mocks.rpc.mock.calls[0]?.[1].p_marca).toBeNull();
   });
 
   it("so a escolha de neutros ja e uma marca (nao limpa)", async () => {
-    await updateMarcaDaOrganizacao({ app_name: null, accent_hex: null, accent_dark_hex: null, neutros: "cinza" });
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null,  app_name: null, accent_hex: null, accent_dark_hex: null, neutros: "cinza" });
     expect(mocks.rpc.mock.calls[0]?.[1].p_marca).toMatchObject({ neutros: "cinza" });
   });
 });

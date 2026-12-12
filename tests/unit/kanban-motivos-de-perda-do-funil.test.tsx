@@ -29,6 +29,15 @@ import { join } from "node:path";
 
 import { fireEvent, render, screen, cleanup, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+import { NAV_GROUPS } from "@/lib/navigation/catalogo";
+import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
+
+// O caminho é o do menu, não um nome solto: "Configurações › Funis" mandava
+// para um lugar que o menu não tem. Lido do catálogo para não envelhecer.
+const crm = NAV_GROUPS.find((g) => g.id === "crm")!;
+const etapas = NAV_DESTINATIONS.find((d) => d.href === "/app/settings/tenant/pipelines")!;
+const ONDE_CADASTRAR = `cadastre em ${crm.label} › ${crm.hub!.label} › ${etapas.label}.`;
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LoseLeadDialog } from "@/components/kanban/LoseLeadDialog";
@@ -94,7 +103,9 @@ function abrir(qc: QueryClient) {
 
 /** Pelas VALUES, não pelos rótulos: o valor é o contrato com o servidor. */
 const valuesDosMotivos = () =>
-  Array.from(document.querySelectorAll<HTMLInputElement>('input[name="lost-reason"]')).map((r) => r.value);
+  Array.from(document.querySelectorAll<HTMLInputElement>('input[name="lost-reason"]')).map(
+    (r) => r.value,
+  );
 
 const radio = (valor: string) =>
   document.querySelector<HTMLInputElement>(`input[name="lost-reason"][value="${valor}"]`)!;
@@ -220,13 +231,13 @@ describe("motivos de perda configurados no funil", () => {
     // motivo já cadastrado, e sem esta frase não diz onde se cadastra um novo.
     abrir(comFunil({ lost_reasons: ["Sem orçamento"] }));
     fireEvent.click(radio("other"));
-    expect(screen.getByText(/cadastre em Configurações/)).toBeTruthy();
+    expect(screen.getByText(ONDE_CADASTRAR, { exact: false })).toBeTruthy();
   });
 
   it("sem funil configurado a frase NÃO aparece antes de digitar — nada a corrigir ainda", () => {
     abrir(comFunil({}));
     fireEvent.click(radio("other"));
-    expect(screen.queryByText(/cadastre em Configurações/)).toBeNull();
+    expect(screen.queryByText(ONDE_CADASTRAR, { exact: false })).toBeNull();
   });
 
   it("sem funil configurado, o padrão do produto e o 'other' vazio continuam valendo", async () => {
@@ -278,7 +289,9 @@ describe("motivosDoFunil (a régua da leitura)", () => {
     // um rótulo que o banco recusa com 22023 — a classe de defeito que este
     // arquivo fecha. O dedupe segue ignorando espaço nas pontas.
     expect(
-      motivosDoFunil({ lost_reasons: ["  Sem orçamento  ", "Sem orçamento", "", "Fora do perfil"] }),
+      motivosDoFunil({
+        lost_reasons: ["  Sem orçamento  ", "Sem orçamento", "", "Fora do perfil"],
+      }),
     ).toEqual(["  Sem orçamento  ", "Fora do perfil"]);
   });
 
@@ -357,4 +370,25 @@ describe("motivoEscolhidoNaPerda (o que a janela grava)", () => {
       }),
     ).toEqual({ lostReason: "other", detalhe: MOTIVO_DA_TRANSFERENCIA });
   });
+});
+
+it("identifica o negócio sem alterar o motivo selecionado ou o cancelamento", () => {
+  const qc = comFunil({ lost_reasons: ["Sem orçamento"] });
+  const close = vi.fn();
+  render(
+    <QueryClientProvider client={qc}>
+      <LoseLeadDialog
+        open
+        onOpenChange={close}
+        leadId={LEAD}
+        pipelineId={PIL}
+        leadLabel="Negócio de teste"
+      />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText("Negócio de teste")).toBeInTheDocument();
+  expect(valuesDosMotivos()).toEqual(["Sem orçamento", "other"]);
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(close).toHaveBeenCalledWith(false);
+  expect(apiPost).not.toHaveBeenCalled();
 });

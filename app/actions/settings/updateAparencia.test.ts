@@ -94,7 +94,7 @@ describe("updateBranding — raio e barra lateral", () => {
 });
 
 describe("updateMarcaDaOrganizacao — raio e barra lateral", () => {
-  const ORG = { app_name: "Acme", accent_hex: null, accent_dark_hex: null, neutros: null };
+  const ORG = { email_from_name: null, email_reply_to: null, app_name: "Acme", accent_hex: null, accent_dark_hex: null, neutros: null };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -127,20 +127,20 @@ describe("updateMarcaDaOrganizacao — raio e barra lateral", () => {
   });
 
   it("tudo vazio SEM dizer raio/barra nao limpa a marca (limpar apagaria o que a tela nao enviou)", async () => {
-    await updateMarcaDaOrganizacao({ app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null });
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null,  app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null });
     expect(mocks.rpc.mock.calls[0]?.[1].p_marca).not.toBeNull();
     expect("raio" in marca()).toBe(false);
   });
 
   it("tudo vazio, raio e barra explicitamente null: limpa a marca inteira", async () => {
-    await updateMarcaDaOrganizacao({
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null, 
       app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, raio: null, barra_lateral: null, densidade: null, fonte: null, cores: null,
     });
     expect(mocks.rpc.mock.calls[0]?.[1].p_marca).toBeNull();
   });
 
   it("densidade null mas fonte AUSENTE nao limpa: a fonte gravada e preservada", async () => {
-    await updateMarcaDaOrganizacao({
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null, 
       app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, raio: null, barra_lateral: null, densidade: null,
     });
     expect(mocks.rpc.mock.calls[0]?.[1].p_marca).not.toBeNull();
@@ -160,7 +160,7 @@ describe("updateMarcaDaOrganizacao — raio e barra lateral", () => {
   });
 
   it("so a fonte ja e uma marca", async () => {
-    await updateMarcaDaOrganizacao({ app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, fonte: "manrope" });
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null,  app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, fonte: "manrope" });
     expect(marca()).toMatchObject({ fonte: "manrope" });
   });
 
@@ -171,7 +171,7 @@ describe("updateMarcaDaOrganizacao — raio e barra lateral", () => {
   });
 
   it("raio e barra null mas densidade AUSENTE nao limpa: a densidade gravada e preservada", async () => {
-    await updateMarcaDaOrganizacao({
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null, 
       app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, raio: null, barra_lateral: null,
     });
     expect(mocks.rpc.mock.calls[0]?.[1].p_marca).not.toBeNull();
@@ -191,7 +191,7 @@ describe("updateMarcaDaOrganizacao — raio e barra lateral", () => {
   });
 
   it("so a densidade ja e uma marca", async () => {
-    await updateMarcaDaOrganizacao({ app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, densidade: "equilibrada" });
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null,  app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, densidade: "equilibrada" });
     expect(marca()).toMatchObject({ densidade: "equilibrada" });
   });
 
@@ -202,7 +202,7 @@ describe("updateMarcaDaOrganizacao — raio e barra lateral", () => {
   });
 
   it("so o raio ja e uma marca", async () => {
-    await updateMarcaDaOrganizacao({ app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, raio: "suave" });
+    await updateMarcaDaOrganizacao({ email_from_name: null, email_reply_to: null,  app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, raio: "suave" });
     expect(marca()).toMatchObject({ raio: "suave" });
   });
 

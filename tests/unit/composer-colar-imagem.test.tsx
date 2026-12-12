@@ -27,10 +27,19 @@ vi.mock("@/hooks/inbox/useUploadMedia", () => ({
   useUploadMedia: () => ({ mutateAsync: uploadMock, isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useSendMessage", () => ({
-  useSendMessage: () => ({ mutate: sendMock, enviarEmSequencia: sequenciaMock, isPending: false }),
+  useSendMessage: () => ({
+    mutate: sendMock,
+    mutateAsync: async (payload: unknown) => sendMock(payload),
+    enviarEmSequencia: sequenciaMock,
+    isPending: false,
+  }),
 }));
 vi.mock("@/hooks/inbox/useCreateNote", () => ({
-  useCreateNote: () => ({ mutate: createNoteMock, isPending: false }),
+  useCreateNote: () => ({
+    mutate: createNoteMock,
+    mutateAsync: async (payload: unknown) => createNoteMock(payload),
+    isPending: false,
+  }),
 }));
 
 import { Composer } from "@/components/inbox/Composer";
@@ -164,7 +173,6 @@ describe("Composer — colar imagem", () => {
     await waitFor(() =>
       expect(createNoteMock).toHaveBeenCalledWith(
         expect.objectContaining({ conversation_id: "conv-1", anexo: expect.objectContaining({ media_mime: "image/png" }) }),
-        expect.anything(),
       ),
     );
     expect(sendMock).not.toHaveBeenCalled();
@@ -220,4 +228,8 @@ describe("Composer — texto digitado durante o envio", () => {
 });
 
 // A fixture exercita um atendente autorizado a consultar modelos de mensagem.
-vi.mock("@/hooks/auth/AuthProvider", () => ({ usePermission: () => true }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({
+  usePermission: () => true,
+  // A escolha de contato do Composer lê o país da organização (o exemplo do telefone); sem organização, o Brasil.
+  usePaisDaOrgAtiva: () => null,
+}));

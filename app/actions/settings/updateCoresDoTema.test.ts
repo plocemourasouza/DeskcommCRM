@@ -55,7 +55,7 @@ const INSTALACAO = {
   accent_dark_hex: null,
   show_powered_by: true,
 };
-const ORG = { app_name: "Acme", accent_hex: null, accent_dark_hex: null, neutros: null };
+const ORG = { email_from_name: null, email_reply_to: null, app_name: "Acme", accent_hex: null, accent_dark_hex: null, neutros: null };
 
 /** Texto secundário que some no cartão escuro: 4a4840 sobre 1d1c17. */
 const ILEGIVEL = { escuro: { "text-muted": "#4a4840" } } as const;
@@ -170,9 +170,8 @@ describe("updateMarcaDaOrganizacao — cores do tema", () => {
   });
 
   it("'limpar tudo' só limpa quando as cores também vêm vazias", async () => {
-    const vazio = { app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null };
-    await updateMarcaDaOrganizacao({
-      ...vazio,
+    const vazio = { app_name: null, accent_hex: null, accent_dark_hex: null, neutros: null, email_from_name: null, email_reply_to: null };
+    await updateMarcaDaOrganizacao({ ...vazio,
       raio: null,
       barra_lateral: null,
       densidade: null,
@@ -181,8 +180,7 @@ describe("updateMarcaDaOrganizacao — cores do tema", () => {
     });
     expect(mocks.rpc.mock.calls[0]?.[1].p_marca).not.toBeNull();
     mocks.rpc.mockClear();
-    await updateMarcaDaOrganizacao({
-      ...vazio,
+    await updateMarcaDaOrganizacao({ ...vazio,
       raio: null,
       barra_lateral: null,
       densidade: null,

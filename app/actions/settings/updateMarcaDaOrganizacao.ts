@@ -155,7 +155,7 @@ export async function updateMarcaDaOrganizacao(
   const ip = ipDoCliente(hdrs);
   const userAgent = hdrs.get("user-agent") ?? null;
 
-  // Os dois campos vazios significam "volte ao que vem da instalação", e é `null`
+  // Os campos vazios significam "volte ao que vem da instalação", e é `null`
   // que a função entende como apagar a chave `branding` — gravar `{}` deixaria um
   // envelope vazio que o resolvedor teria de aprender a ignorar.
   const limpar =
@@ -169,7 +169,9 @@ export async function updateMarcaDaOrganizacao(
     parsed.data.barra_lateral === null &&
     parsed.data.densidade === null &&
     parsed.data.fonte === null &&
-    parsed.data.cores === null;
+    parsed.data.cores === null &&
+    parsed.data.email_from_name === null &&
+    parsed.data.email_reply_to === null;
   const marca = limpar
     ? null
     : {
@@ -201,6 +203,13 @@ export async function updateMarcaDaOrganizacao(
         ...(parsed.data.fonte !== undefined ? { fonte: parsed.data.fonte } : {}),
         // cores do tema (0707): os mesmos tres estados do raio.
         ...(parsed.data.cores !== undefined ? { cores: parsed.data.cores } : {}),
+        // O remetente da automação (#3287, fatia 1). Texto livre: a função SQL
+        // não os valida (só `accent_hex`), então quem garantiu a forma foi o
+        // `marcaDaOrganizacaoSchema` acima — o endereço de resposta, inclusive.
+        // Vão no MESMO objeto `branding` porque é a mesma prancheta da tela e o
+        // merge da função preserva só o `logo_path`, que tem escritor próprio.
+        email_from_name: parsed.data.email_from_name,
+        email_reply_to: parsed.data.email_reply_to,
         updated_by: authUser.id,
         updated_at: new Date().toISOString(),
       };
@@ -261,6 +270,10 @@ export async function updateMarcaDaOrganizacao(
       densidade_definida: (parsed.data.densidade ?? null) !== null,
       fonte_definida: (parsed.data.fonte ?? null) !== null,
       cores_definidas: (parsed.data.cores ?? null) !== null,
+      // Forma, nunca identidade: o endereço de resposta NÃO entra na trilha —
+      // só o fato de a organização ter definido um remetente (#3287).
+      remetente_da_automacao_definido:
+        parsed.data.email_from_name !== null || parsed.data.email_reply_to !== null,
     },
   });
 

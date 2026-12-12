@@ -39,7 +39,10 @@ const INSTALACAO = {
 function pintarOrg(gravada: Partial<Parameters<typeof FormularioDaMarcaDaOrganizacao>[0]["gravada"]> = {}) {
   return render(
     <FormularioDaMarcaDaOrganizacao
+        contaResend={{ from_email: null, last4: null }}
       gravada={{
+        email_from_name: null,
+        email_reply_to: null,
         app_name: null,
         accent_hex: null,
         accent_dark_hex: null,
@@ -390,7 +393,10 @@ describe("cores do tema — os dois formulários", () => {
   it("organização: o placeholder é o herdado da instalação, token a token", () => {
     render(
       <FormularioDaMarcaDaOrganizacao
+        contaResend={{ from_email: null, last4: null }}
         gravada={{
+          email_from_name: null,
+          email_reply_to: null,
           app_name: null, accent_hex: null, accent_dark_hex: null, logo_path: null, logo_dark_path: null, neutros: null,
           raio: null, barra_lateral: null, densidade: null, fonte: null, cores: null,
         }}

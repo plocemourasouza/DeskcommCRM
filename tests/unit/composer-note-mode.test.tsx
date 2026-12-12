@@ -29,15 +29,26 @@ const UPLOAD_DE_NOTA = {
 };
 
 vi.mock("@/hooks/inbox/useSendMessage", () => ({
-  useSendMessage: () => ({ mutate: sendMock, enviarEmSequencia: sequenciaMock, isPending: false }),
+  useSendMessage: () => ({
+    mutate: sendMock,
+    mutateAsync: async (payload: unknown) => sendMock(payload),
+    enviarEmSequencia: sequenciaMock,
+    isPending: false,
+  }),
 }));
 vi.mock("@/hooks/inbox/useCreateNote", () => ({
-  useCreateNote: () => ({ mutate: createNoteMock, isPending: false }),
+  useCreateNote: () => ({
+    mutate: createNoteMock,
+    mutateAsync: async (payload: unknown) => createNoteMock(payload),
+    isPending: false,
+  }),
 }));
 vi.mock("@/hooks/inbox/useUploadMedia", () => ({
   useUploadMedia: () => ({ mutateAsync: uploadMock, isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useMessageTemplates", () => ({
+  // Sem grupo (#3245): a barra e o slash-menu são os de antes dos grupos.
+  useGruposDeRespostas: () => ({ data: [] }),
   useMessageTemplates: () => ({ data: [], isLoading: false }),
 }));
 vi.mock("@/hooks/inbox/useDraftReply", () => ({
@@ -148,7 +159,6 @@ describe("Composer + modo nota interna", () => {
             media_size_bytes: 3,
           },
         }),
-        expect.anything(),
       ),
     );
     // A asserção que importa: nada saiu pelo caminho de mensagem.

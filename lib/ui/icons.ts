@@ -19,6 +19,8 @@ import {
   GoogleLogo as PhosphorGoogleLogo,
   InstagramLogo as PhosphorInstagramLogo,
   MessengerLogo as PhosphorMessengerLogo,
+  TelegramLogo as PhosphorTelegramLogo,
+  TiktokLogo as PhosphorTiktokLogo,
   WhatsappLogo as PhosphorWhatsappLogo,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon as IconeDoPhosphor } from "@phosphor-icons/react";
@@ -81,11 +83,16 @@ export const WifiSlash = doLucide(L.WifiOff, "WifiSlash");
 export const Clock = doLucide(L.Clock, "Clock");
 // marca da instalação (o revendedor troca nome e cor do produto)
 export const Palette = doLucide(L.Palette, "Palette");
+// aparência da organização (template visual, Configurações › Aparência)
+export const PaintBrush = doLucide(L.Paintbrush, "PaintBrush");
 // anúncios (Análise → Meta Ads). Megaphone e não outro ChartX: os dois
 // vizinhos do grupo já são gráficos (ChartBar em Desempenho, ChartLineUp em
 // Evolução da IA), e um terceiro gráfico deixaria as três linhas do menu
 // indistinguíveis de relance.
 export const Megaphone = doLucide(L.Megaphone, "Megaphone");
+// Vendas (Análise › Vendas): o cifrão separa a tela de dinheiro das telas
+// de gráfico vizinhas (Desempenho usa ChartBar).
+export const CurrencyDollar = doLucide(L.DollarSign, "CurrencyDollar");
 // health dashboard
 export const WifiHigh = doLucide(L.Wifi, "WifiHigh");
 export const Brain = doLucide(L.Brain, "Brain");
@@ -93,15 +100,23 @@ export const ArrowsClockwise = doLucide(L.RefreshCw, "ArrowsClockwise");
 export const Dot = doLucide(L.Dot, "Dot");
 // actions
 export const ArrowBendUpLeft = doLucide(L.Reply, "ArrowBendUpLeft");
+// encaminhar (#2835): a seta espelhada do "Responder" — mesma família,
+// mesmo peso, para os dois gestos da bolha lerem como par.
+export const ArrowBendUpRight = doLucide(L.Forward, "ArrowBendUpRight");
 // videochamada (#2440): ícone de câmera (o `Video` do Lucide), não de player
 // — junto do Phone do DialButton, a família é a mesma.
 export const VideoCamera = doLucide(L.Video, "VideoCamera");
 export const List = doLucide(L.Menu, "List");
 export const Bell = doLucide(L.Bell, "Bell");
 export const BellSlash = doLucide(L.BellOff, "BellSlash");
+export const DeviceMobile = doLucide(L.Smartphone, "DeviceMobile");
 export const EnvelopeSimple = doLucide(L.Mail, "EnvelopeSimple");
 export const PaperPlaneTilt = doLucide(L.Send, "PaperPlaneTilt");
 export const Smiley = doLucide(L.Smile, "Smiley");
+export const Fire = doLucide(L.Flame, "Fire");
+export const Voicemail = doLucide(L.Voicemail, "Voicemail");
+export const Waveform = doLucide(L.AudioWaveform, "Waveform");
+export const XCircle = doLucide(L.CircleX, "XCircle");
 export const Check = doLucide(L.Check, "Check");
 export const Checks = doLucide(L.CheckCheck, "Checks");
 export const X = doLucide(L.X, "X");
@@ -114,6 +129,8 @@ export const Play = doLucide(L.Play, "Play");
 export const SkipForward = doLucide(L.SkipForward, "SkipForward");
 export const Copy = doLucide(L.Copy, "Copy");
 export const DownloadSimple = doLucide(L.Download, "DownloadSimple");
+// contato que sai do CRM para a agenda do celular (#5011)
+export const AddressBook = doLucide(L.BookUser, "AddressBook");
 export const Archive = doLucide(L.Archive, "Archive");
 // origem de uma captação de formulário (página, IP, link para o lead)
 export const Globe = doLucide(L.Globe, "Globe");
@@ -143,6 +160,8 @@ export const ChatCircle = doLucide(L.MessageCircle, "ChatCircle");
 export const WhatsappLogo = daMarca(PhosphorWhatsappLogo, "WhatsappLogo");
 export const InstagramLogo = daMarca(PhosphorInstagramLogo, "InstagramLogo");
 export const MessengerLogo = daMarca(PhosphorMessengerLogo, "MessengerLogo");
+export const TelegramLogo = daMarca(PhosphorTelegramLogo, "TelegramLogo");
+export const TiktokLogo = daMarca(PhosphorTiktokLogo, "TiktokLogo");
 export const Phone = doLucide(L.Phone, "Phone");
 export const PhoneIncoming = doLucide(L.PhoneIncoming, "PhoneIncoming");
 export const PhoneOutgoing = doLucide(L.PhoneOutgoing, "PhoneOutgoing");
@@ -159,12 +178,15 @@ export const Lock = doLucide(L.Lock, "Lock");
 export const LockOpen = doLucide(L.LockOpen, "LockOpen");
 export const Receipt = doLucide(L.Receipt, "Receipt");
 export const Tag = doLucide(L.Tag, "Tag");
+export const ToggleLeft = doLucide(L.ToggleLeft, "ToggleLeft");
 export const Question = doLucide(L.CircleQuestionMark, "Question");
 export const Keyboard = doLucide(L.Keyboard, "Keyboard");
 // followup flow builder (Task 6.2)
 export const GitBranch = doLucide(L.GitBranch, "GitBranch");
 export const Flag = doLucide(L.Flag, "Flag");
 export const TreeStructure = doLucide(L.Network, "TreeStructure");
+// reordenar por arrastar e soltar (#3244): a alça da lista de respostas rápidas
+export const DragHandle = doLucide(L.GripVertical, "DragHandle");
 // misc
 export const DotsThree = doLucide(L.Ellipsis, "DotsThree");
 export const CaretDown = doLucide(L.ChevronDown, "CaretDown");
@@ -199,7 +221,18 @@ export const GoogleLogo = daMarca(PhosphorGoogleLogo, "GoogleLogo");
 export const MapPin = doLucide(L.MapPin, "MapPin");
 export const ArrowsOutSimple = doLucide(L.Maximize2, "ArrowsOutSimple");
 // /admin/modulos: módulo opcional com tabela própria (ADR-0002)
+// Construtor de cadências — mesma família da interface.
+export const Hourglass = doLucide(L.Hourglass, "Hourglass");
+export const Lightning = doLucide(L.Zap, "Lightning");
+export const Minus = doLucide(L.Minus, "Minus");
+export const StopCircle = doLucide(L.CircleStop, "StopCircle");
+export const CheckSquare = doLucide(L.SquareCheck, "CheckSquare");
+export const ArrowLeft = doLucide(L.ArrowLeft, "ArrowLeft");
 export const Stack = doLucide(L.Layers, "Stack");
+// atalhos do card (#3487): carrinho do app de pedidos e o link genérico.
+// `LinkIcon` porque `Link` é o do `next/link` em quase toda tela.
+export const ShoppingCart = doLucide(L.ShoppingCart, "ShoppingCart");
+export const LinkIcon = doLucide(L.Link, "LinkIcon");
 // estados vazios (components/empty/variants.tsx)
 export const ListMagnifyingGlass = doLucide(L.ListFilter, "ListMagnifyingGlass");
 export const ArrowsLeftRight = doLucide(L.ArrowLeftRight, "ArrowsLeftRight");

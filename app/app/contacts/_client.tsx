@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+
 import { useT } from "@/hooks/i18n/useT";
-import { Plus, DownloadSimple, MagnifyingGlass, UploadSimple, UsersThree } from "@/lib/ui/icons";
+import { Plus, DownloadSimple, MagnifyingGlass, UploadSimple, UsersThree, ArrowsClockwise, Tag } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,9 +27,12 @@ import { BarraDeContatosEmLote } from "@/components/contacts/BarraDeContatosEmLo
 import { PontoDaEtiqueta } from "@/components/tags/PontoDaEtiqueta";
 import { NewContactDialog } from "@/components/contacts/NewContactDialog";
 import { ImportContactsDialog } from "@/components/contacts/ImportContactsDialog";
+import { ImportWhatsAppLabelsDialog } from "@/components/contacts/ImportWhatsAppLabelsDialog";
+import { SyncPhoneContactsDialog } from "@/components/contacts/SyncPhoneContactsDialog";
 import { TAG_DE_CLIENTE } from "@/lib/contacts/cliente";
 import { queryDaExportacao, type FormatoDeExport } from "@/lib/contacts/exportar";
 import { roleAtLeast } from "@/lib/auth/types";
+import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
 import { type ModoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
 import { useActiveOrg, usePermission } from "@/hooks/auth/AuthProvider";
 import { MergeDialog } from "@/components/contacts/MergeDialog";
@@ -41,6 +46,7 @@ const SOURCE_OPTIONS = [
   { value: "site", label: "Site (landing page)" },
   { value: "nuvemshop", label: "Nuvemshop" },
   { value: "import_csv", label: "Importado (CSV)" },
+  { value: ORIGEM_AGENDA_DO_CELULAR, label: "Agenda do celular" },
   // Os dois valores que a atribuição de anúncio grava em `contacts.source`
   // (`PlataformaDeAnuncio` em lib/leads/atribuicao-de-anuncio.ts). Sem eles, o
   // contato que veio de um clique em anúncio existe no banco e não é
@@ -63,6 +69,7 @@ export function ContactsListClient() {
   // a lista de um — o que faz "nenhuma escolha" e "vip escolhida" passarem pelo
   // mesmo caminho, e impede a segunda forma de nascer daqui.
   const [tags, setTags] = useState<string[]>([]);
+  const [opcoesDaSelecao, setOpcoesDaSelecao] = useState<string[]>([]);
   const [tagMode, setTagMode] = useState<ModoDeEtiqueta | undefined>(undefined);
   const [source, setSource] = useState<string | undefined>(undefined);
   // Só pessoais (spec 21, etapa 15 — filtro "Pessoais"): ligado lista SÓ
@@ -73,6 +80,8 @@ export function ContactsListClient() {
   const [limit, setLimit] = useState<number>(25);
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [importEtiquetasOpen, setImportEtiquetasOpen] = useState(false);
   const [duplicadosOpen, setDuplicadosOpen] = useState(false);
 
   useEffect(() => {
@@ -126,9 +135,15 @@ export function ContactsListClient() {
     [q.data],
   );
 
-  const tagOptions = useMemo(() => {
-    const set = new Set<string>();
+  const tagsDosContatos = useMemo(() => {
+    // The first tag can hide every contact carrying the second tag in an OR filter.
+    const set = new Set(opcoesDaSelecao);
     for (const c of allContacts) for (const tag of c.tags) set.add(tag);
+    return Array.from(set);
+  }, [allContacts, opcoesDaSelecao]);
+
+  const tagOptions = useMemo(() => {
+    const set = new Set([...tagsDosContatos, ...tags]);
     // `cliente` na lista mesmo que nenhum contato da página carregada a tenha —
     // COM A REGRA LIGADA. As demais opções saem do que já foi paginado — o que
     // basta para etiqueta que a equipe criou e usa em bloco, e falha justamente
@@ -138,7 +153,7 @@ export function ContactsListClient() {
     // roda; quem já tem a etiqueta continua aparecendo pela linha de cima.
     if (clientesLigado) set.add(TAG_DE_CLIENTE);
     return Array.from(set).sort();
-  }, [allContacts, clientesLigado]);
+  }, [tagsDosContatos, tags, clientesLigado]);
 
   const handleSort = useCallback(
     (column: ContactOrderBy) => {
@@ -180,8 +195,49 @@ export function ContactsListClient() {
     [search, tags, tagMode, source, soPessoais, orderBy, orderDir],
   );
 
+  /**
+   * Salvar na agenda do celular os contatos MARCADOS (#5011).
+   *
+   * `POST` com os ids no corpo, e não um link com filtros como o export: a
+   * seleção passa de 30 UUIDs e não cabe numa URL. A resposta é o `.vcf`, que
+   * vira download pelo mesmo gesto do export — o celular, ao abrir o arquivo,
+   * oferece salvar na agenda com o nome que o CRM deu ao contato.
+   */
+  const salvarNaAgendaDoCelular = useCallback(async () => {
+    const ids = Array.from(selecao.selecionados);
+    if (ids.length === 0) return;
+    const falhou = t("Não foi possível preparar os contatos para a agenda do celular.");
+    try {
+      const resposta = await fetch("/api/v1/contacts/para-a-agenda-do-celular", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      if (!resposta.ok) {
+        const corpo = (await resposta.json().catch(() => null)) as
+          | { error?: { message?: string } }
+          | null;
+        toast.error(corpo?.error?.message ?? falhou);
+        return;
+      }
+      const arquivo = await resposta.blob();
+      const disposicao = resposta.headers.get("Content-Disposition") ?? "";
+      const nome = /filename="([^"]+)"/.exec(disposicao)?.[1] ?? "contatos.vcf";
+      const url = URL.createObjectURL(arquivo);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = nome;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error(falhou);
+    }
+  }, [selecao.selecionados, t]);
+
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{t("Contatos")}</h1>
@@ -214,6 +270,25 @@ export function ContactsListClient() {
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <UploadSimple size={16} weight="bold" aria-hidden />
             <span>{t("Importar CSV")}</span>
+          </Button>
+          {/*
+            O lado de cá do mesmo gesto (#2736): a base que a equipe já tem
+            mora na agenda do celular pareado, e ela não passa por CSV nenhum.
+            Colado ao "Importar CSV" de propósito — os dois são "trazer base de
+            fora", e separá-los em cantos diferentes da tela faria cada um
+            parecer um recurso que o outro não é.
+          */}
+          <Button variant="outline" onClick={() => setSyncOpen(true)}>
+            <ArrowsClockwise size={16} weight="bold" aria-hidden />
+            <span>{t("Sincronizar agenda")}</span>
+          </Button>
+          {/* #5296 (saída 3): a etiqueta que a pessoa já organizou no
+              aplicativo WhatsApp Business entra pelo mesmo lugar que as outras
+              portas de "trazer base de fora". O diálogo só aparece com canal
+              que declara a capability — a tela não pergunta provider. */}
+          <Button variant="outline" onClick={() => setImportEtiquetasOpen(true)}>
+            <Tag size={16} weight="bold" aria-hidden />
+            <span>{t("Importar etiquetas do WhatsApp")}</span>
           </Button>
           {/*
             A porta de VOLTA do mesmo dado: importar sem exportar deixava o CRM
@@ -265,7 +340,7 @@ export function ContactsListClient() {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" disabled={tagOptions.length === 0}>
+            <Button variant="outline" size="sm" ativo={tags.length > 0} disabled={tagOptions.length === 0}>
               {tags[0] ? <PontoDaEtiqueta tag={tags[0]} className="mr-2" /> : null}
               {/* Resumo, e não a lista inteira: o gatilho tem a largura do filtro de
                   origem ao lado. Uma etiqueta mostra o nome; duas mostram a
@@ -283,6 +358,7 @@ export function ContactsListClient() {
             <DropdownMenuItem
               onClick={() => {
                 setTags([]);
+                setOpcoesDaSelecao([]);
                 setTagMode(undefined);
               }}
             >
@@ -318,6 +394,7 @@ export function ContactsListClient() {
                     ? tags.filter((et) => et !== tagOption)
                     : [...tags, tagOption];
                   setTags(proximas);
+                  setOpcoesDaSelecao(proximas.length > 0 ? tagsDosContatos : []);
                   // O modo so faz sentido com DUAS: com uma so ele nao muda o
                   // resultado, e o `&modo=ou` na URL seria ruido.
                   setTagMode(proximas.length > 1 ? tagMode : undefined);
@@ -333,7 +410,7 @@ export function ContactsListClient() {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" ativo={!!source}>
               {t(SOURCE_OPTIONS.find((s) => s.value === source)?.label ?? "Origem")}
             </Button>
           </DropdownMenuTrigger>
@@ -350,7 +427,7 @@ export function ContactsListClient() {
             desmarcar em lote mental (abre a ficha e desmarca um a um). O
             `data-testid` é contrato do e2e da spec. */}
         <Button
-          variant={soPessoais ? "default" : "outline"}
+          variant="outline"
           size="sm"
           data-testid="filtro-pessoais"
           aria-pressed={soPessoais}
@@ -384,6 +461,7 @@ export function ContactsListClient() {
               setSearchInput("");
               setSearch("");
               setTags([]);
+              setOpcoesDaSelecao([]);
               setTagMode(undefined);
               setSource(undefined);
               setSoPessoais(false);
@@ -407,6 +485,8 @@ export function ContactsListClient() {
               : undefined
           }
           onPreencherCampo={(chave, valor) => rodarLote({ action: "custom-field", chave, valor })}
+          // O lote é export (até 500 por clique): mesmo piso de "Exportar".
+          onSalvarNaAgenda={podeExportar ? () => void salvarNaAgendaDoCelular() : undefined}
           onLimpar={selecao.limpar}
         />
       )}
@@ -435,6 +515,18 @@ export function ContactsListClient() {
         </Card>
       ) : (
         <>
+          {/* Abaixo de `md` a tabela vira cartão e o cabeçalho some, levando a
+              caixa "selecionar todas": este botão é a porta que a substitui. */}
+          {podeAgirEmLote && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="md:hidden"
+              onClick={() => selecao.selecionarTodos(allContacts.map((c) => c.id))}
+            >
+              {t("Selecionar todos os contatos visíveis")}
+            </Button>
+          )}
           <Card className="overflow-hidden">
             <ContactsTable
               contacts={allContacts}
@@ -474,6 +566,8 @@ export function ContactsListClient() {
 
       <NewContactDialog open={createOpen} onOpenChange={setCreateOpen} />
       <ImportContactsDialog open={importOpen} onOpenChange={setImportOpen} />
+      <SyncPhoneContactsDialog open={syncOpen} onOpenChange={setSyncOpen} />
+      <ImportWhatsAppLabelsDialog open={importEtiquetasOpen} onOpenChange={setImportEtiquetasOpen} />
       <MergeDialog open={duplicadosOpen} onOpenChange={setDuplicadosOpen} />
     </div>
   );

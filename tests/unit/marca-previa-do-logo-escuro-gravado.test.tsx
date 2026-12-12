@@ -71,7 +71,10 @@ function formulario(
 ) {
   return render(
     <FormularioDaMarcaDaOrganizacao
+        contaResend={{ from_email: null, last4: null }}
       gravada={{
+        email_from_name: null,
+        email_reply_to: null,
         app_name: "oSystems",
         accent_hex: null,
         accent_dark_hex: null,

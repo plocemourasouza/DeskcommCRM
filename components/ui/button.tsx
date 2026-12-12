@@ -16,6 +16,25 @@ import { Spinner } from "@/components/ui/spinner";
  *   - link: text-only com underline
  *   - default: alias de primary (compat shadcn)
  */
+/**
+ * O botão LIGADO (interruptor com `aria-pressed`, ou filtro com valor escolhido).
+ *
+ * Só `outline` tem estado ligado (`secondary` já é a variante que quem usa troca para marcar o ligado): o fundo e a borda tomam a cor de marca
+ * (a mesma receita do "Apenas atrasados" da barra de filtros do funil) e o TEXTO fica na
+ * cor normal. Texto na cor da marca sobre o fundo suave não tem teste de contraste e, numa
+ * marca clara, perderia a leitura; texto normal sobre um véu de 10% da marca mantém o
+ * contraste do texto de sempre, no claro e no escuro. Sem negrito e sem borda mais grossa
+ * de propósito: mudar a largura do botão empurraria o vizinho.
+ *
+ *   - `aria-pressed="true"`: interruptor (Compacta, Pintar a coluna, Pessoais).
+ *   - `data-ativo="true"` (prop `ativo`): gatilho de menu com valor escolhido. Um botão
+ *     que abre menu não leva `aria-pressed` (o leitor de tela anunciaria "ligado" para
+ *     um menu), então o filtro declara o estado pelo `ativo`.
+ */
+const LIGADO =
+  "aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-text aria-pressed:hover:text-text " +
+  "data-[ativo=true]:border-accent data-[ativo=true]:bg-accent/10 data-[ativo=true]:text-text data-[ativo=true]:hover:text-text";
+
 const buttonVariants = cva(
   [
     "inline-flex items-center justify-center gap-2 whitespace-nowrap",
@@ -47,9 +66,10 @@ const buttonVariants = cva(
         secondary:
           "bg-surface-elevated text-text border border-border hover:border-accent hover:text-accent",
         outline:
-          "bg-transparent text-text border border-border hover:border-accent hover:text-accent",
+          "bg-transparent text-text border border-border hover:border-accent hover:text-accent " +
+          LIGADO,
         ghost: "bg-transparent text-text hover:bg-accent-soft hover:text-accent",
-        destructive: "bg-error text-white hover:brightness-95 shadow-xs",
+        destructive: "bg-error text-destructive-foreground hover:brightness-95 shadow-xs",
         link: "bg-transparent text-accent underline underline-offset-4 decoration-1 hover:decoration-2 h-auto p-0",
       },
       // Alturas de toque: abaixo de `lg` (mesmo corte que o resto da casca
@@ -78,17 +98,36 @@ export interface ButtonProps
   asChild?: boolean;
   /** Ação em curso: desabilita, marca `aria-busy` e põe um spinner decorativo. O nome acessível não muda. */
   loading?: boolean;
+  /** Gatilho de menu com um valor escolhido (filtro ativo): ver `LIGADO`. */
+  ativo?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, asChild = false, loading = false, disabled, children, ...props },
+    {
+      className,
+      variant,
+      size,
+      asChild = false,
+      loading = false,
+      ativo,
+      disabled,
+      children,
+      ...props
+    },
     ref,
   ) => {
     const classes = cn(buttonVariants({ variant, size, className }));
+    const dataAtivo = ativo ? "true" : undefined;
     if (asChild) {
       return (
-        <Slot className={classes} ref={ref} {...props}>
+        <Slot
+          className={classes}
+          data-ativo={dataAtivo}
+          ref={ref}
+          {...(disabled === undefined ? {} : ({ disabled } as object))}
+          {...props}
+        >
           {children}
         </Slot>
       );
@@ -96,6 +135,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         className={classes}
+        data-ativo={dataAtivo}
         ref={ref}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
