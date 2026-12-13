@@ -1713,12 +1713,20 @@ jobs:
       # em `cobranca-revendedor`, contra o dublê que assina os avisos de
       # verdade. Só esta prova que a Stripe real ainda responde o contrato da
       # versão fixada. Sem a chave, ela pula; o cabeçalho tem a receita.
+      #
+      # `osystems-site` (fork oSystems, 2026-12-13): o formulário do site e o chat
+      # no site ponta a ponta. Sobe um RECEPTOR HTTP na porta do WAHA (como a
+      # `aviso-de-caso-chega-no-whatsapp`), precisa do SMTP de teste apontado para o
+      # mailpit e de `OSYS_SITE_ORIGENS`/`OSYS_SITE_TIPO_DE_AGENDA` no `.env.e2e`. O
+      # CI prova a borda da rota em `tests/unit/osystems-site-formulario.test.ts`;
+      # a receita para rodar esta está no cabeçalho dela.
       FORA_DO_CI: >-
         cadastro-sem-confirmacao-de-email.spec.ts
         aviso-de-caso-chega-no-whatsapp.spec.ts
         jev-chave-real.spec.ts
         modelos-do-parceiro-editar-apagar.spec.ts
         cobranca-stripe-teste.spec.ts
+        osystems-site.spec.ts
     steps:
       # ── O RELÓGIO DESTA PARTE: ONDE O TETO DE 30 MIN COMEÇA A CONTAR ──────
       #

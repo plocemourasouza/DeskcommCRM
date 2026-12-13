@@ -46,6 +46,8 @@ const CHAMADORES: Record<string, string> = {
     "propaga o 403 org_suspended ao chamador da rota `forward`; nada é gravado — a linha do destino só nasce se o envio aceitar",
   "lib/atendimento/menu/portas.ts":
     "o 403 org_suspended vira false em `responder`/`enviaArquivo` (atender.ts): no envio do menu, tratado:false sem estado gravado e o despacho segue para o gate, que nega a org parada; no meio do menu, cai para a fila e grava 'concluído', que vence em 24 h — nada é retentado",
+  "lib/osystems/site/processar.ts":
+    "confirmação best-effort do formulário do site (fork oSystems): o 403 org_suspended (e qualquer falha de envio) vira `whatsapp: falhou` na resposta, na nota interna e na timeline — sem fila nem retentativa; o pedido do site continua registrado",
   "lib/ouvidoria/whatsapp.ts":
     "envio best-effort do fluxo: o 403 org_suspended (e qualquer falha de envio) vira log e o fluxo segue — sem fila, sem retentativa e sem desfecho gravado; a manifestação só nasce na confirmação",
 };
