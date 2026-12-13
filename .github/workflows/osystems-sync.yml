@@ -33,11 +33,19 @@ jobs:
     env:
       UPSTREAM: https://github.com/melgarafael/DeskcommCRM.git
       PRODUTO: osystems/main
+      # O `gh` escolhe o remote `upstream` como repositório padrão quando ele existe:
+      # sem isto, issue e PR iam parar no projeto original (aconteceu em 13/12, issue #6164
+      # de melgarafael/DeskcommCRM). Todo `gh` deste job usa SÓ o fork.
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Conferir o segredo
         env:
           TOKEN: ${{ secrets.OSYS_SYNC_TOKEN }}
         run: |
+          if [ "$GH_REPO" != "plocemourasouza/DeskcommCRM" ]; then
+            echo "::error title=Repositório errado::GH_REPO=$GH_REPO — este job só pode escrever no fork"
+            exit 1
+          fi
           if [ -z "$TOKEN" ]; then
             echo "::error title=Falta OSYS_SYNC_TOKEN::crie o token fine-grained (ver cabeçalho deste arquivo) e salve como segredo do repositório"
             exit 1
@@ -64,7 +72,7 @@ jobs:
             git push origin upstream/main:refs/heads/main
             echo "upstream=$(git rev-parse --short upstream/main)" >> "$GITHUB_OUTPUT"
           else
-            gh issue create --title "osystems-sync: main do fork divergiu do upstream" \
+            gh issue create -R "$GH_REPO" --title "osystems-sync: main do fork divergiu do upstream" \
               --body "O \`main\` do fork tem commit que não está no upstream — ele deve ser espelho. Nada foi empurrado. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             exit 1
           fi
@@ -97,8 +105,8 @@ jobs:
               echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             } > /tmp/corpo.md
             TITULO="osystems-sync: conflito com o upstream em $RAMO"
-            N="$(gh issue list --state open --search "in:title \"$TITULO\"" --json number --jq '.[0].number' || true)"
-            if [ -n "$N" ]; then gh issue comment "$N" --body-file /tmp/corpo.md; else gh issue create --title "$TITULO" --body-file /tmp/corpo.md; fi
+            N="$(gh issue list -R "$GH_REPO" --state open --search "in:title \"$TITULO\"" --json number --jq '.[0].number' || true)"
+            if [ -n "$N" ]; then gh issue comment -R "$GH_REPO" "$N" --body-file /tmp/corpo.md; else gh issue create -R "$GH_REPO" --title "$TITULO" --body-file /tmp/corpo.md; fi
           fi
 
       - uses: ./.github/actions/preparar-node
@@ -135,8 +143,8 @@ jobs:
             echo "### checar:colisao-de-migration"; echo '```'; cat /tmp/colisao.txt; echo '```'
             echo "### typecheck"; echo '```'; cat /tmp/tipos.txt; echo '```'
           } > /tmp/pr.md
-          if gh pr view "$RAMO" --json state --jq .state 2>/dev/null | grep -q OPEN; then
-            gh pr comment "$RAMO" --body-file /tmp/pr.md
+          if gh pr view -R "$GH_REPO" "$RAMO" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr comment -R "$GH_REPO" "$RAMO" --body-file /tmp/pr.md
           else
-            gh pr create --base "$PRODUTO" --head "$RAMO" --title "Sync com o upstream ($RAMO)" --body-file /tmp/pr.md
+            gh pr create -R "$GH_REPO" --base "$PRODUTO" --head "$RAMO" --title "Sync com o upstream ($RAMO)" --body-file /tmp/pr.md
           fi
