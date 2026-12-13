@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  issues: write # avisos de conflito com o GITHUB_TOKEN: ele SÓ alcança este repositório
 
 concurrency:
   group: osystems-sync
@@ -60,17 +61,17 @@ jobs:
       - name: Avançar main = upstream (só fast-forward)
         id: espelho
         env:
-          GH_TOKEN: ${{ secrets.OSYS_SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "osystems-sync"
           git config user.email "osystems-sync@users.noreply.github.com"
-          git remote add upstream "$UPSTREAM"
-          git fetch --no-tags upstream main
+          git remote add original "$UPSTREAM" # NUNCA "upstream": o gh o tomaria como repositório padrão
+          git fetch --no-tags original main
           git fetch --no-tags origin main
-          if git merge-base --is-ancestor origin/main upstream/main; then
-            git push origin upstream/main:refs/heads/main
-            echo "upstream=$(git rev-parse --short upstream/main)" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor origin/main original/main; then
+            git push origin original/main:refs/heads/main
+            echo "upstream=$(git rev-parse --short original/main)" >> "$GITHUB_OUTPUT"
           else
             gh issue create -R "$GH_REPO" --title "osystems-sync: main do fork divergiu do upstream" \
               --body "O \`main\` do fork tem commit que não está no upstream — ele deve ser espelho. Nada foi empurrado. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -80,26 +81,26 @@ jobs:
       - name: Merge do upstream no ramo de sync
         id: merge
         env:
-          GH_TOKEN: ${{ secrets.OSYS_SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           RAMO="sync/upstream-$(date -u +%Y%m%d)"
           # Ramo do dia já publicado (rodada manual repetida): outro nome, nunca force-push.
           if git ls-remote --exit-code --heads origin "$RAMO" >/dev/null 2>&1; then RAMO="$RAMO-$GITHUB_RUN_NUMBER"; fi
           echo "ramo=$RAMO" >> "$GITHUB_OUTPUT"
-          if [ -z "$(git rev-list "$PRODUTO..upstream/main" | head -1)" ]; then
+          if [ -z "$(git rev-list "$PRODUTO..original/main" | head -1)" ]; then
             echo "nada novo no upstream"; echo "novo=nao" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "novo=sim" >> "$GITHUB_OUTPUT"
           git checkout -B "$RAMO" "$PRODUTO"
-          if git merge --no-edit upstream/main; then
+          if git merge --no-edit original/main; then
             echo "conflito=nao" >> "$GITHUB_OUTPUT"
           else
             echo "conflito=sim" >> "$GITHUB_OUTPUT"
             LISTA="$(git diff --name-only --diff-filter=U)"
             git merge --abort
             {
-              echo "O merge de \`upstream/main\` ($(git rev-parse --short upstream/main)) em \`$PRODUTO\` CONFLITA em $(printf '%s\n' "$LISTA" | grep -c .) arquivo(s)."
+              echo "O merge de \`original/main\` ($(git rev-parse --short original/main)) em \`$PRODUTO\` CONFLITA em $(printf '%s\n' "$LISTA" | grep -c .) arquivo(s)."
               echo "A automação não resolve conflito nem integra nada. Resolver à mão (ver x61-conflitos.md da Fase 61):"
               echo; echo '```'; printf '%s\n' "$LISTA"; echo '```'
               echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -135,7 +136,7 @@ jobs:
           set -euo pipefail
           git push origin "HEAD:refs/heads/$RAMO"
           {
-            echo "Sync automático: \`upstream/main\` ($(git rev-parse --short upstream/main)) em \`$PRODUTO\`, sem conflito textual."
+            echo "Sync automático: \`original/main\` ($(git rev-parse --short original/main)) em \`$PRODUTO\`, sem conflito textual."
             echo
             echo "**Integrar só com o CI verde** e depois de olhar as conferências abaixo — migration com número"
             echo "ou carimbo repetido não conflita no git (renumere a NOSSA, como na Fase 61)."
@@ -148,3 +149,32 @@ jobs:
           else
             gh pr create -R "$GH_REPO" --base "$PRODUTO" --head "$RAMO" --title "Sync com o upstream ($RAMO)" --body-file /tmp/pr.md
           fi
+
+      # Vigia: nada deste fork pode aparecer no projeto original. Só LEITURA (GET).
+      # Procura issue/PR aberto ou comentário das nossas contas em melgarafael/DeskcommCRM
+      # desde ~26 h atrás; achou -> o run fica VERMELHO (o GitHub avisa o Paulo por e-mail).
+      - name: Conferir que nada foi escrito no projeto original
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGINAL: melgarafael/DeskcommCRM
+          CONTAS: plocemourasouza grupoessent
+          PISO: "2026-12-14T12:00:00Z" # antes disso: incidente #6164 de 13/12, já tratado
+        run: |
+          set -uo pipefail
+          DESDE="$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          if [[ "$DESDE" < "$PISO" ]]; then DESDE="$PISO"; fi
+          ACHOU=""
+          for C in $CONTAS; do
+            ACHOU+="$(gh api --method GET search/issues -f q="repo:$ORIGINAL author:$C created:>=$DESDE" --jq '.items[].html_url' || echo "ERRO-NA-BUSCA author:$C")"$'\n'
+            for N in $(gh api --method GET search/issues -f q="repo:$ORIGINAL commenter:$C updated:>=$DESDE" --jq '.items[].number' || true); do
+              ACHOU+="$(gh api --method GET "repos/$ORIGINAL/issues/$N/comments" -f since="$DESDE" --jq ".[] | select(.user.login == \"$C\") | .html_url" || true)"$'\n'
+            done
+          done
+          ACHOU="$(printf '%s' "$ACHOU" | grep -v '^$' || true)"
+          if [ -n "$ACHOU" ]; then
+            echo "::error title=Escrita no projeto original::itens das nossas contas em $ORIGINAL desde $DESDE:"
+            printf '%s\n' "$ACHOU"
+            exit 1
+          fi
+          echo "ok: nada das nossas contas em $ORIGINAL desde $DESDE"
