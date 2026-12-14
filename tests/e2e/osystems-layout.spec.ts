@@ -1,17 +1,20 @@
 /**
- * oSystems — o layout Obsidian Glassmorphism da Inbox provado pela tela (Fases 61 e 62).
+ * oSystems — o layout Obsidian Glassmorphism provado pela tela (Fases 61, 62 e 66).
  *
  * Capturas em `evidence/osystems-layout/`, em 1366×768 e 1920×1080:
  *   0. a MARCA da instalação ("oSystems CRM", sem logo): login e barra lateral
- *      com wordmark em texto + símbolo neutro (nunca o logo do produto original);
+ *      com wordmark em texto + a ARTE do símbolo oSystems (nunca o logo do produto);
  *   1. a Inbox nos 3 fundos (Quente, Escuro, Aurora) com uma conversa aberta,
  *      dentro da janela de vidro (margem 12 px, cantos 22 px, borda hairline);
  *   2. a conversa SELECIONADA na fila (vidro claro + pílula invertida);
  *   3. o modo Nota interna (a ÁREA do compositor em areia, campo e envio também);
  *   4. o painel de CRM recolhido e aberto — pela Command Palette (Ctrl+K);
+ *   6. Fase 66: o VIDRO PADRÃO (ninguém escolheu nada), o cartão do contato claro
+ *      e escuro, as etiquetas fixas, o menu do arquivo (admin), uma tela fora
+ *      da Inbox e os temas claro/escuro do produto (com vidro e no Padrão).
  * e as medidas que sustentam cada captura. Toda captura espera a troca de
  * conversa (cross-fade) e as animações finitas TERMINAREM (achado 5 da F62).
- * O "Padrão" (sem vidro) prova que o visual de sempre continua disponível.
+ * O "Padrão" (sem vidro) prova que a escolha individual de desligar continua.
  *
  * Fixtures: canal, contato, duas conversas e mensagens da organização do `agent`,
  * criados no `beforeAll` e apagados no `afterAll` (como em `inbox-varios-anexos`).
@@ -25,6 +28,7 @@ import * as path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
 import { test, expect, type Page } from "./helpers/test";
+import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 
 interface E2ECreds {
@@ -104,6 +108,14 @@ async function comFundo(page: Page, fundo: string): Promise<void> {
   await page.addInitScript((f) => window.localStorage.setItem("osys:ambiente", f), fundo);
 }
 
+/** O tema do PRODUTO (claro/escuro), como o seletor do produto grava. */
+async function comTema(page: Page, tema: "light" | "dark"): Promise<void> {
+  // só na 1ª carga: o script de init roda de novo a cada reload e desfaria a troca feita no meio do teste
+  await page.addInitScript((t) => {
+    if (!window.localStorage.getItem("deskcomm-theme")) window.localStorage.setItem("deskcomm-theme", t);
+  }, tema);
+}
+
 /** Contraste WCAG entre uma cor CSS `rgb(...)` e um fundo [r,g,b]. */
 function contraste(cor: string, fundo: [number, number, number]): number {
   const [r, g, b] = (cor.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) as [number, number, number];
@@ -117,8 +129,21 @@ function contraste(cor: string, fundo: [number, number, number]): number {
   const [a1, a2] = [lum([r, g, b]), lum(fundo)].sort((m, n) => n - m) as [number, number];
   return (a1 + 0.05) / (a2 + 0.05);
 }
-// O ponto mais claro que a leitura do chat alcança no fundo Quente (camadas compostas).
-const LEITURA_PIOR: [number, number, number] = [26, 24, 25];
+// O ponto mais claro que a leitura do chat alcança no fundo Quente. Fase 66: a
+// leitura é só a camada 0,80 (sem a casca embaixo) sobre o pior ponto, com folga.
+const LEITURA_PIOR: [number, number, number] = [40, 36, 36];
+
+/** Nenhuma aba da fila cortada no INÍCIO da faixa (o "omático" da revisão). */
+async function nenhumaAbaCortadaNoInicio(page: Page): Promise<void> {
+  const cortadas = await page.locator('[data-coluna="lista"] [role="tablist"]').first().evaluate((lista) => {
+    const l = lista.getBoundingClientRect();
+    const inicio = l.left + 18; // depois do degradê
+    return [...lista.querySelectorAll('[role="tab"]')]
+      .map((el) => el.getBoundingClientRect())
+      .filter((a) => a.width > 0 && a.left < inicio - 1 && a.right > inicio + 1).length;
+  });
+  expect(cortadas, "nenhuma aba pela metade no começo da faixa").toBe(0);
+}
 
 test.describe.configure({ mode: "default" });
 
@@ -190,7 +215,7 @@ test.afterAll(async () => {
   else await db.from("platform_branding").delete().eq("id", 1);
 });
 
-test("(0) marca da instalação sem logo: login, aba, PWA e barra com o nome — nunca o logo do produto", async ({ page }) => {
+test("(0) marca da instalação sem logo: login, aba, PWA e barra com o nome e a arte do símbolo", async ({ page }) => {
   // A marca do servidor é lida com memo de ~30 s: espera o manifest refletir o nome.
   test.setTimeout(150_000);
   await expect
@@ -216,13 +241,14 @@ test("(0) marca da instalação sem logo: login, aba, PWA e barra com o nome —
   await expect(page).toHaveTitle(new RegExp(MARCA));
   const barra = page.locator('[data-casca="menu"]');
   await expect(barra.locator("[data-osys-wordmark]")).toHaveText(MARCA);
-  await expect(barra.locator("[data-osys-simbolo]").first()).toHaveText("O");
+  // Fase 66: a arte vetorial oSystems no ladrilho de vidro cobalto (decorativa)
+  const simbolo = barra.locator("[data-osys-simbolo][data-osys-arte]").first();
+  await expect(simbolo.locator("svg[aria-hidden=true]")).toHaveCount(1);
   // nem o logotipo/símbolo do produto (svg com nome), nem <img> de logo
   await expect(barra.locator("svg[role=img]")).toHaveCount(0);
   await expect(barra.locator("img[data-logo]")).toHaveCount(0);
 
-  // com o vidro ligado o wordmark fica branco gelo
-  await comFundo(page, "quente");
+  // com o vidro (agora o padrão) o wordmark fica branco gelo
   await abrirInbox(page, conversas[0]!);
   await expect(barra.locator("[data-osys-wordmark]")).toHaveCSS("color", "rgb(244, 246, 251)");
   await page.screenshot({ path: evidencia("0-marca-barra-1366.png") });
@@ -231,6 +257,24 @@ test("(0) marca da instalação sem logo: login, aba, PWA e barra com o nome —
 for (const tela of TELAS) {
   test.describe(`tela ${tela.nome}`, () => {
     test.use({ viewport: { width: tela.width, height: tela.height } });
+
+    test("(6a) sem escolha nenhuma o vidro vem LIGADO (Quente) — o padrão para todos", async ({ page }) => {
+      await login(page);
+      await abrirInbox(page, conversas[0]!);
+      const html = page.locator("html");
+      await expect(html).toHaveAttribute("data-osys-ambiente-padrao", "quente");
+      await expect(html).toHaveAttribute("data-osys-ambiente", "quente");
+      await expect(html).toHaveAttribute("data-theme", "dark");
+      await expect(page.locator("body")).toHaveClass(/ambient-warm/);
+      await expect(page.getByTestId("osys-seletor-de-ambiente")).toHaveAttribute("data-ambiente", "quente");
+      expect(await page.evaluate(() => window.localStorage.getItem("osys:ambiente"))).toBeNull();
+      // fundo quente VISÍVEL: a janela é só moldura e a leitura do chat é uma camada só
+      const fundoDe = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(await fundoDe('[data-casca="raiz"]')).toBe("rgba(0, 0, 0, 0)");
+      expect(await fundoDe('[data-coluna="conversa"]')).toBe("rgba(13, 13, 17, 0.8)");
+      await nenhumaAbaCortadaNoInicio(page);
+      await page.screenshot({ path: evidencia(`6-vidro-padrao-${tela.nome}.png`) });
+    });
 
     for (const fundo of ["quente", "escuro", "aurora"] as const) {
       test(`(1) Inbox em vidro — fundo ${fundo}`, async ({ page }) => {
@@ -244,11 +288,16 @@ for (const tela of TELAS) {
           new RegExp({ quente: "ambient-warm", escuro: "ambient-dark", aurora: "ambient-aurora" }[fundo]),
         );
         await expect(page.locator("[data-osys-inbox]")).toHaveAttribute("data-osys-vidro", "");
-        // a leitura do chat (0,80) é mais densa que a fila (0,56)
-        const fundoDe = (sel: string) =>
-          page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
-        expect(await fundoDe('[data-coluna="conversa"]')).toContain("0.8");
-        expect(await fundoDe('[data-coluna="lista"]')).toContain("0.56");
+        // a leitura do chat (0,80) é mais densa que a fila (painel 0,56 sobre a casca 0,74)
+        const camadas = (sel: string) =>
+          page.locator(sel).first().evaluate((el) => {
+            const s = getComputedStyle(el);
+            return `${s.backgroundImage} | ${s.backgroundColor}`;
+          });
+        expect(await camadas('[data-coluna="conversa"]')).toContain("0.8");
+        const lista = await camadas('[data-coluna="lista"]');
+        expect(lista).toContain("0.56");
+        expect(lista).toContain("0.74");
         await expect(page.getByTestId("osys-seletor-de-ambiente")).toHaveAttribute("data-ambiente", fundo);
 
         // a janela de vidro: margem 12 px sobre o fundo, cantos 22 px, borda hairline
@@ -286,6 +335,7 @@ for (const tela of TELAS) {
           return a.left >= l.left - 1 && a.right <= l.right + 1;
         });
         expect(dentro).toBe(true);
+        await nenhumaAbaCortadaNoInicio(page);
 
         // cabeçalho do chat no estado final: nome opaco, sem desfoque e legível (AA)
         const nome = page.locator('[data-coluna="conversa"] h2').first();
@@ -311,7 +361,6 @@ for (const tela of TELAS) {
     }
 
     test("(2) conversa selecionada: item em vidro claro e pílula invertida", async ({ page }) => {
-      await comFundo(page, "quente");
       await login(page);
       await abrirInbox(page, conversas[0]!);
       const outra = page.locator(`[data-conversation-id="${conversas[1]}"]`).first();
@@ -329,7 +378,6 @@ for (const tela of TELAS) {
     });
 
     test("(3) modo Nota interna: a área do compositor em areia", async ({ page }) => {
-      await comFundo(page, "quente");
       await login(page);
       await abrirInbox(page, conversas[0]!);
       const compositor = page.getByTestId("composer");
@@ -365,7 +413,6 @@ for (const tela of TELAS) {
     });
 
     test("(4) painel de CRM recolhido e aberto pela Command Palette", async ({ page }) => {
-      await comFundo(page, "quente");
       await login(page);
       await abrirInbox(page, conversas[0]!);
       const ficha = page.getByTestId("ficha-em-coluna");
@@ -386,10 +433,106 @@ for (const tela of TELAS) {
       await alternar();
       await expect.poll(largura).toBeGreaterThan(200);
     });
+
+    test("(6b) cartão do contato claro e escuro + etiquetas fixas", async ({ page }) => {
+      await login(page);
+      await abrirInbox(page, conversas[1]!);
+      const cartao = page.locator('[data-testid="inbox-contato"] > [class*="rounded"]').first();
+      await expect(cartao).toHaveCSS("background-color", "rgba(248, 248, 250, 0.93)");
+      // as oito etiquetas do arquivo estão SEMPRE à mão: pela sugestão do produto (quando a
+      // organização já as usa) ou pela linha fixa — e nunca as duas vezes
+      const tagsDaConversa = page.getByTestId("inbox-tags");
+      await tagsDaConversa.scrollIntoViewIfNeeded();
+      for (const tag of ["devolução", "dúvida", "elogio", "orçamento", "pós-venda", "reclamação", "troca", "urgente"]) {
+        const doProduto = tagsDaConversa.getByRole("button", { name: `+ ${tag}`, exact: true });
+        const fixa = tagsDaConversa.getByRole("button", { name: `Sugestão rápida: ${tag}`, exact: true });
+        await expect.poll(async () => (await doProduto.count()) + (await fixa.count()), { message: tag }).toBe(1);
+      }
+      await assentar(page);
+      await page.screenshot({ path: evidencia(`6-cartao-claro-${tela.nome}.png`) });
+
+      const alternar = page.getByTestId("osys-tom-do-cartao");
+      await alternar.click();
+      await expect(alternar).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("html")).toHaveAttribute("data-osys-cartao", "escuro");
+      await expect(cartao).toHaveCSS("background-color", "rgba(255, 255, 255, 0.1)");
+      await assentar(page);
+      await page.screenshot({ path: evidencia(`6-cartao-escuro-${tela.nome}.png`) });
+      // a escolha fica no navegador
+      await page.reload();
+      await expect(page.getByTestId("osys-tom-do-cartao")).toHaveAttribute("aria-pressed", "true");
+      await page.getByTestId("osys-tom-do-cartao").click();
+      await expect(page.locator("html")).not.toHaveAttribute("data-osys-cartao", /.+/);
+
+      // a sugestão aplica a etiqueta (some da lista e vira chip da conversa)
+      if (tela.nome === "1920") {
+        const urgente = page
+          .getByTestId("inbox-tags")
+          .getByRole("button", { name: /^(\+ urgente|Sugestão rápida: urgente)$/ });
+        await urgente.first().click();
+        await expect(page.getByRole("button", { name: "Remover tag urgente" })).toBeVisible();
+        await expect(urgente).toHaveCount(0);
+      }
+    });
+
+    test("(6c) vidro fora da Inbox: Contatos na janela de vidro", async ({ page }) => {
+      await login(page);
+      await page.goto("/app/contacts");
+      await expect(page.locator("html")).toHaveAttribute("data-osys-ambiente", "quente");
+      await expect(page.locator("[data-osys-inbox]")).toHaveCount(0);
+      const raiz = page.locator('[data-casca="raiz"]');
+      await expect(raiz).toHaveCSS("margin-left", "12px");
+      await expect(raiz).toHaveCSS("border-top-left-radius", "22px");
+      const main = page.locator('[data-casca="conteudo"] > main');
+      // fora da Inbox o <main> mantém o respiro e a rolagem do produto, com o vidro de leitura
+      await expect(main).not.toHaveCSS("padding-left", "0px");
+      expect(await main.evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
+      expect(await main.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+      await expect(page.getByTestId("osys-seletor-de-ambiente")).toBeVisible();
+      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await assentar(page);
+      await page.screenshot({ path: evidencia(`6-fora-da-inbox-contatos-${tela.nome}.png`) });
+    });
+
+    test("(6d) temas do produto: claro com vidro, e o Padrão no claro e no escuro", async ({ page }) => {
+      await comTema(page, "light");
+      await login(page);
+      await abrirInbox(page, conversas[0]!);
+      // o vidro é escuro: com o tema claro escolhido no produto, a casca vira escura enquanto houver vidro
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await page.screenshot({ path: evidencia(`6-tema-claro-com-vidro-${tela.nome}.png`) });
+      // desligar (Padrão) devolve o tema claro da pessoa
+      await page.getByTestId("osys-seletor-de-ambiente").click(); // quente -> escuro
+      await page.getByTestId("osys-seletor-de-ambiente").click(); // escuro -> aurora
+      await page.getByTestId("osys-seletor-de-ambiente").click(); // aurora -> padrao
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+      await expect(page.locator("html")).not.toHaveAttribute("data-osys-ambiente", /.+/);
+      await assentar(page);
+      await page.screenshot({ path: evidencia(`6-padrao-tema-claro-${tela.nome}.png`) });
+      await page.evaluate(() => window.localStorage.setItem("deskcomm-theme", "dark"));
+      await page.reload();
+      await expect(page.getByRole("textbox", { name: "Mensagem" })).toBeVisible({ timeout: 60_000 });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await expect(page.locator("html")).not.toHaveAttribute("data-osys-ambiente", /.+/);
+      await assentar(page);
+      await page.screenshot({ path: evidencia(`6-padrao-tema-escuro-${tela.nome}.png`) });
+    });
+
+    test("(6e) menu do arquivo (admin) com o vidro", async ({ page }) => {
+      await loginComoAdmin(page, lerCreds());
+      await page.goto("/app/inbox");
+      await expect(page.locator("html")).toHaveAttribute("data-osys-ambiente", "quente");
+      const nav = page.getByRole("navigation", { name: "Navegação principal" });
+      await expect(nav.getByRole("heading")).toHaveText(["Atendimento", "CRM", "Agente de IA", "Canais", "Análise"]);
+      await expect(nav.locator(".nav-grupo-canais a")).toHaveText(["Conexões", "Webhooks"]);
+      await expect(nav.locator(".nav-grupo-ia a")).toHaveText(["Agentes", "Follow-ups", "Casos", "Ver tudo em IA"]);
+      await assentar(page);
+      await page.locator('[data-casca="menu"]').screenshot({ path: evidencia(`6-menu-${tela.nome}.png`) });
+    });
   });
 }
 
-test("(5) o botão do topo alterna o fundo, e o Padrão desliga o vidro", async ({ page }) => {
+test("(5) o botão do topo alterna o fundo, e o Padrão desliga o vidro (escolha que fica)", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await comFundo(page, "aurora");
   await login(page);
@@ -405,4 +548,24 @@ test("(5) o botão do topo alterna o fundo, e o Padrão desliga o vidro", async 
   await page.screenshot({ path: evidencia("5-padrao-sem-vidro-1366.png") });
   await botao.click(); // padrao -> quente
   await expect(page.locator("html")).toHaveAttribute("data-osys-ambiente", "quente");
+});
+
+test("(5b) quem desligou (Padrão) continua desligado depois de recarregar e em outra tela", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await login(page);
+  await abrirInbox(page, conversas[0]!);
+  await expect(page.locator("html")).toHaveAttribute("data-osys-ambiente", "quente");
+  await page.keyboard.press("Control+k");
+  const busca = page.getByRole("dialog").getByRole("combobox").or(page.getByRole("dialog").getByRole("textbox")).first();
+  await busca.fill("Fundo ambiente: Padrão");
+  await page.getByRole("dialog").getByText("Fundo ambiente: Padrão").first().click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-osys-ambiente", /.+/);
+  expect(await page.evaluate(() => window.localStorage.getItem("osys:ambiente"))).toBe("padrao");
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Mensagem" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("osys-seletor-de-ambiente")).toHaveAttribute("data-ambiente", "padrao");
+  await expect(page.locator("html")).not.toHaveAttribute("data-osys-ambiente", /.+/);
+  await page.goto("/app/contacts");
+  await expect(page.getByTestId("osys-seletor-de-ambiente")).toHaveAttribute("data-ambiente", "padrao");
+  await expect(page.locator("html")).not.toHaveAttribute("data-osys-ambiente", /.+/);
 });

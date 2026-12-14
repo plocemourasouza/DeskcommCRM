@@ -5,10 +5,12 @@
  * com o upstream quase não conflita. Instruções do desenho:
  * `x61-design/instrucoes-osystems-inbox-crm.md` (cópia em `.agent/rules/`).
  *
- * Regras de adaptação (Fase 61):
- *   - só vale com a Inbox na tela e um fundo escolhido: `useVidroDaInbox` põe
+ * Regras de adaptação (Fase 61; Fase 66 = vidro LIGADO por padrão e em todo o /app):
+ *   - só vale com um fundo (não o "Padrão"): `useVidroDoApp` (casca do /app) põe
  *     `data-osys-ambiente` + `data-theme="dark"` no <html> e a classe `.ambient-*`
- *     no <body>. Fora disso NADA aqui se aplica (o resto do produto não muda);
+ *     no <body>. Quem escolheu "Padrão" vê o produto de sempre; fora do /app
+ *     (login, admin) NADA aqui se aplica. Regras só da Inbox usam
+ *     `:has([data-osys-inbox])` ou `[data-osys-inbox]`;
  *   - o vidro troca SUPERFÍCIES (fundos, bordas). As cores de TEXTO continuam as
  *     do tema escuro do produto — inclusive as cores da marca com a trava de
  *     contraste. Os pares texto/fundo usados aqui são medidos em
@@ -25,6 +27,8 @@
   --glass-elevated: rgba(255, 255, 255, 0.1);
   --glass-light: rgba(248, 248, 250, 0.93);
   --glass-hairline: rgba(255, 255, 255, 0.06);
+  /* casca (0,74) + painel (0,56) numa camada só (Fase 66: a janela não pinta mais) */
+  --glass-stack: linear-gradient(var(--glass-pane), var(--glass-pane)), var(--glass-shell);
 
   --pastel-sage: #c7d9c4; /* Status Aberta / Não lidos */
   --pastel-sand: #e5d4be; /* Nota interna / Demanda vigente */
@@ -236,8 +240,8 @@ html[data-osys-ambiente] [data-osys-inbox] [data-testid="composer"][data-modo="n
 }
 
 /* ---- Painel de CRM: o cartão do contato é o único ponto claro (§3.5) ----- */
-html[data-osys-ambiente] [data-osys-inbox] [data-testid="inbox-contato"] > .rounded-xl,
-html[data-osys-ambiente] [data-osys-inbox] [data-testid="inbox-contato"] > [class*="rounded"] {
+html[data-osys-ambiente]:not([data-osys-cartao="escuro"]) [data-osys-inbox] [data-testid="inbox-contato"] > .rounded-xl,
+html[data-osys-ambiente]:not([data-osys-cartao="escuro"]) [data-osys-inbox] [data-testid="inbox-contato"] > [class*="rounded"] {
   background: var(--glass-light);
   color: #111114;
   border: 1px solid rgba(255, 255, 255, 0.72);
@@ -331,7 +335,10 @@ html[data-osys-ambiente] .osys-wordmark {
     overflow: hidden;
     border-radius: 22px;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    background: var(--glass-shell);
+    /* Fase 66: a janela é a MOLDURA (desfoque + borda); cada região pinta a
+       própria camada. Antes a casca (0,74) ficava embaixo de tudo e a leitura
+       do chat somava 0,74 + 0,80: o fundo quente só aparecia na margem. */
+    background: transparent;
     -webkit-backdrop-filter: blur(40px) saturate(140%);
     backdrop-filter: blur(40px) saturate(140%);
   }
@@ -339,20 +346,22 @@ html[data-osys-ambiente] .osys-wordmark {
     height: 100%;
     min-height: 0;
   }
-  html[data-osys-ambiente] [data-casca="conteudo"] > main {
+  /* só a Inbox ocupa o conteúdo inteiro, sem respiro e sem rolar o <main> */
+  html[data-osys-ambiente] [data-casca="conteudo"] > main:has([data-osys-inbox]) {
     padding: 0;
     overflow: hidden;
   }
   html[data-osys-ambiente] [data-casca="topo"] {
-    background: transparent;
+    background: var(--glass-shell);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  /* o menu vira a coluna 1 da janela: vidro de painel (0,56) sobre a casca */
+  /* o menu vira a coluna 1 da janela: painel (0,56) sobre a casca (0,74) —
+     a mesma soma de antes (o texto secundário segue >= 4,5:1) */
   html[data-osys-ambiente] [data-casca="menu"] {
     top: 0;
     height: 100%;
-    background: var(--glass-pane);
+    background: var(--glass-stack);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     border-color: var(--glass-hairline);
@@ -370,6 +379,13 @@ html[data-osys-ambiente] .osys-wordmark {
     background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  /* Fase 66: fila e painel = painel sobre casca (a seleção da fila está no
+     limite do AA); a LEITURA do chat fica só com a camada dela (0,80), e é por
+     ela que o fundo ambiente aparece de verdade no meio da janela. */
+  html[data-osys-ambiente] [data-osys-inbox] [data-coluna="lista"],
+  html[data-osys-ambiente] [data-osys-inbox] [data-coluna="ficha"] {
+    background: var(--glass-stack);
   }
 }
 
@@ -425,7 +441,13 @@ html[data-osys-ambiente] [data-coluna="lista"] [role="tablist"] {
   flex-wrap: nowrap;
   justify-content: flex-start;
   gap: 4px;
-  padding: 2px 0 8px;
+  /* Fase 66 (a 1ª aba aparecia como "omático"): o produto centraliza a aba ativa
+     ajustando o scrollLeft, e a vizinha da esquerda ficava pela metade sob o
+     degradê. Agora a rolagem ENCAIXA no começo de uma aba, depois do degradê
+     (recuo de 18 px) — nenhuma aba fica cortada no início. */
+  padding: 2px 18px 8px;
+  scroll-padding-inline: 18px;
+  scroll-snap-type: x mandatory;
   overflow-x: auto;
   scrollbar-width: none;
   /* a aba que sobra na borda some num degradê (as setas do produto levam a ela) */
@@ -436,6 +458,7 @@ html[data-osys-ambiente] [data-coluna="lista"] [role="tablist"]::-webkit-scrollb
   display: none;
 }
 html[data-osys-ambiente] [data-coluna="lista"] :is([role="tab"], [data-testid="menu-das-abas"]) {
+  scroll-snap-align: start;
   flex-shrink: 0;
   white-space: nowrap;
   align-self: center;
@@ -481,5 +504,61 @@ html[data-osys-ambiente] [data-osys-inbox] [data-osys-status="aberta"] {
   html[data-osys-ambiente] [data-osys-inbox] [data-osys-trocando] {
     opacity: 1;
     filter: none;
+  }
+}
+
+/* ======================================================================== */
+/* Fase 66 — vidro por padrão, fora da Inbox e os itens que ficaram de fora  */
+/* ======================================================================== */
+
+/* ---- Telas fora da Inbox (Funis, Contatos, Configurações…) ---------------- */
+/* O conteúdo ganha a mesma soma do menu (casca + painel): texto secundário e
+   linhas em destaque seguem >= 4,5:1 sobre o pior ponto do fundo. As peças do
+   produto (cartões, tabelas) continuam com as superfícies do tema escuro. */
+html[data-osys-ambiente] [data-casca="conteudo"] > main:not(:has([data-osys-inbox])) {
+  background: var(--glass-stack);
+}
+
+/* ---- Cartão do contato em tom escuro (instrução §3.5, "alternar") -------- */
+html[data-osys-ambiente][data-osys-cartao="escuro"] [data-osys-inbox] [data-testid="inbox-contato"] > [class*="rounded"] {
+  background: var(--glass-elevated);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* ---- Arte do símbolo oSystems: vidro cobalto translúcido (§3.1) ---------- */
+/* Só a arte (decorativa, sem texto) é translúcida; a variação com a INICIAL de
+   outras marcas segue no degradê sólido medido para o AA. */
+.osys-simbolo-arte {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.82) 0%, rgba(59, 130, 246, 0.78) 50%, rgba(29, 78, 216, 0.9) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 3px rgba(29, 78, 216, 0.35);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+  color: #ffffff;
+}
+.osys-simbolo-arte svg {
+  width: 70%;
+  height: 70%;
+}
+
+/* ---- Menu: Conexões com o indicador verde pulsante (§3.2) ---------------- */
+html[data-osys-ambiente] [data-casca="menu"] a[href="/app/connections"] .bg-success {
+  animation: osys-pulso 2.4s ease-in-out infinite;
+}
+@keyframes osys-pulso {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(74, 222, 128, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-osys-ambiente] [data-casca="menu"] a[href="/app/connections"] .bg-success {
+    animation: none;
   }
 }

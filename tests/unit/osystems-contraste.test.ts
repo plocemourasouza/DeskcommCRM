@@ -50,7 +50,9 @@ const TEXTO_MUTED = hex("#a19e92");
 describe("contraste AA do vidro oSystems", () => {
   for (const [nome, fundo] of Object.entries(FUNDOS)) {
     describe(`fundo ${nome}`, () => {
-      const leitura = compor(fundo, SHELL, READING);
+      // Fase 66: a leitura do chat e SO a camada 0,80 (a janela virou moldura).
+      const leitura = compor(fundo, READING);
+      const foraDaInbox = compor(fundo, SHELL, PANE);
       const lista = compor(fundo, SHELL, PANE);
       const menu = compor(fundo, MENU);
 
@@ -77,6 +79,13 @@ describe("contraste AA do vidro oSystems", () => {
       it("menu lateral direto sobre o fundo", () => {
         expect(contraste(TEXTO, menu)).toBeGreaterThanOrEqual(4.5);
         expect(contraste(TEXTO_MUTED, menu)).toBeGreaterThanOrEqual(4.5);
+      });
+      it("telas fora da Inbox (casca + painel) e o cartão escuro (branco 10%)", () => {
+        expect(contraste(TEXTO_MUTED, foraDaInbox)).toBeGreaterThanOrEqual(4.5);
+        expect(contraste(TEXTO_MUTED, compor(foraDaInbox, { cor: [255, 255, 255], alfa: 0.1 }))).toBeGreaterThanOrEqual(4.5);
+        const escuro = compor(lista, { cor: [255, 255, 255], alfa: 0.1 });
+        expect(contraste(TEXTO, escuro)).toBeGreaterThanOrEqual(4.5);
+        expect(contraste(TEXTO_MUTED, escuro)).toBeGreaterThanOrEqual(4.5);
       });
       it("cartão claro do contato", () => {
         const cartao = compor(lista, { cor: [248, 248, 250], alfa: 0.93 });

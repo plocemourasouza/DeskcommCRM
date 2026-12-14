@@ -18,6 +18,7 @@ import {
 } from "@/hooks/inbox/useConversationTags";
 import { useDefinirCorDaEtiqueta } from "@/hooks/tags/useDefinirCorDaEtiqueta";
 import { sugestoesDeEtiqueta, etiquetaParaGravar, opcaoDeCriar } from "@/lib/contacts/etiquetas";
+import { SugestoesFixasDeEtiqueta } from "@/components/osystems/SugestoesFixasDeEtiqueta";
 
 interface Props {
   conversationId: string;
@@ -215,6 +216,17 @@ export function ConversationTagsEditor({ conversationId, orgId, tags }: Props) {
           )}
         </div>
       )}
+
+      {/* oSystems (fork): as pílulas fixas do layout, ao lado das do produto e pelo mesmo caminho. */}
+      <SugestoesFixasDeEtiqueta
+        selecionadas={tags}
+        jaSugeridas={suggestions}
+        digitado={draft}
+        disabled={mutation.isPending || tags.length >= 20}
+        onEscolher={(tag) =>
+          podeDefinirCor ? setSugestao({ tag, corInicial: cores[chaveDaEtiqueta(tag)] ?? null }) : add(tag)
+        }
+      />
 
       {/* Montado só com a sugestão escolhida: cada abertura nasce com o tom do
           vocabulário pré-marcado, sem estado herdado da abertura anterior. */}
