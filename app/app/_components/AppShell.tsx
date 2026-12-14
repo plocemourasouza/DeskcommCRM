@@ -13,6 +13,7 @@ import { useNotifyOpenFromServiceWorker } from "@/lib/notifications/notify_open"
 import { ensureNotifyServiceWorker } from "@/lib/notifications/service_worker";
 import { estiloDaReserva, useOcupacaoDoRodape } from "@/lib/ui/rodape-ocupado";
 import { CLASSE_DA_SECAO, classeDaSecao } from "@/lib/navigation/classes-estaveis";
+import { useVidroDoApp } from "@/components/osystems/useVidroDoApp";
 
 interface AppShellProps {
   sidebarCollapsed: boolean;
@@ -40,6 +41,8 @@ export function AppShell({
   useInboundCallAlerts();
   useCrmAlerts();
   useNotifyOpenFromServiceWorker();
+  // oSystems (fork): o vidro (fundo ambiente) na casca inteira — components/osystems/.
+  useVidroDoApp();
   // O SW em todo /app, e não só depois da permissão de avisos: é ele que
   // responde a página neutra quando a navegação cai sem rede (ADR-0006, D4),
   // e é aqui que a versão nova dele substitui a antiga depois de um deploy.

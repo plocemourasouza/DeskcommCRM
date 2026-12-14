@@ -25455,6 +25455,11 @@ export const DICIONARIO: Traducoes = {
   "Alternar fundo ambiente": { es: "Cambiar el fondo ambiental" },
   "Recolher ou abrir o painel do contato": { es: "Contraer o abrir el panel del contacto" },
   "Painel de CRM": { es: "Panel de CRM" },
+  // oSystems (fork), Fase 66: cartão do contato e etiquetas fixas
+  "Cartão do contato escuro": { es: "Tarjeta del contacto oscura" },
+  "Cartão do contato claro": { es: "Tarjeta del contacto clara" },
+  "Sugestões rápidas": { es: "Sugerencias rápidas" },
+  "Sugestão rápida": { es: "Sugerencia rápida" },
   "Conversa carregada na Inbox": { es: "Conversación cargada en la Bandeja" },
   "Escuro": { es: "Oscuro" },
   "Aurora": { es: "Aurora" },

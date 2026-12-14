@@ -59,7 +59,8 @@ describe("Fase 62 — contraste AA dos pares novos", () => {
     describe(`fundo ${nome}`, () => {
       // No computador o menu e a fila são painéis (0,56) DENTRO da janela (0,74).
       const painel = compor(fundo, SHELL, PANE);
-      const leitura = compor(fundo, SHELL, READING);
+      // Fase 66: a leitura do chat e SO a camada 0,80 (a janela virou moldura).
+      const leitura = compor(fundo, READING);
 
       it("menu dentro da janela: texto, secundário, títulos (branco 60%) e wordmark gelo", () => {
         expect(contraste(TEXTO, painel)).toBeGreaterThanOrEqual(4.5);

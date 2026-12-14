@@ -33,6 +33,7 @@ import { Providers } from "./providers";
 import { PublicEnvScript } from "./public-env-script";
 import { EstiloDoTemaDaPlataforma } from "./tema-da-plataforma";
 import { GEIST_DO_OSYS } from "@/components/osystems/fonte-geist";
+import { ambientePadraoDaInstalacao } from "@/lib/osystems/ambiente-da-instalacao";
 import "./globals.css";
 
 // Fontes versionadas em app/fonts/ (origem e licença no README de lá): o
@@ -386,6 +387,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html
       lang="pt-BR"
       data-theme="light"
+      // oSystems (fork): fundo padrão da instalação (OSYS_AMBIENTE_PADRAO), lido em runtime.
+      data-osys-ambiente-padrao={ambientePadraoDaInstalacao()}
       {...(neutros ? { "data-neutros": neutros } : {})}
       {...(raio ? { "data-raio": raio } : {})}
       {...(densidade ? { "data-densidade": densidade } : {})}

@@ -1,29 +1,40 @@
 /**
- * oSystems — o FUNDO AMBIENTE da Inbox (layout "Obsidian Glassmorphism").
+ * oSystems — o FUNDO AMBIENTE (layout "Obsidian Glassmorphism").
  *
  * Lógica pura (sem React): os quatro fundos, a ordem do botão que alterna, a
  * leitura tolerante do que o aparelho lembrou e a classe CSS de cada um. O
  * desenho mora em `app/osystems/osystems.css`; quem aplica no documento é
- * `components/osystems/useVidroDaInbox.ts`.
+ * `components/osystems/useVidroDoApp.ts` (a casca do `/app` inteiro).
  *
- * `padrao` = o visual de sempre do produto (sem vidro), e é o que vale para quem
- * nunca escolheu (ou com o armazenamento bloqueado). POR QUE não nasce em vidro:
- * o vidro força o tema escuro na Inbox, e o produto (e a suíte e2e do upstream,
- * que roda a cada sync) mede a Inbox também no tema claro — ligar por padrão
- * mudaria a tela de quem escolheu o claro e deixaria o CI do sync vermelho.
- * Um clique no botão do topo (ou Ctrl/Cmd+K) liga, e o aparelho lembra.
+ * Fase 66 — o VIDRO VEM LIGADO: quem nunca escolheu recebe o fundo padrão da
+ * INSTALAÇÃO (`OSYS_AMBIENTE_PADRAO`, lido em runtime pelo layout raiz e
+ * publicado no `<html data-osys-ambiente-padrao>`); sem a variável, vale o de
+ * fábrica, `quente`. A escolha individual continua mandando: quem escolheu
+ * "Padrão" (o visual de sempre, sem vidro) fica no Padrão — o aparelho lembra.
+ * Desligar para todos sem rebuild: `OSYS_AMBIENTE_PADRAO=padrao` no `.env` e
+ * recriar o app.
  */
 export const AMBIENTES = ["padrao", "quente", "escuro", "aurora"] as const;
 export type Ambiente = (typeof AMBIENTES)[number];
 
-/** O fundo de quem nunca escolheu: o visual de sempre (ver o porquê acima). */
-export const AMBIENTE_PADRAO: Ambiente = "padrao";
+/** O fundo de quem nunca escolheu, quando a instalação não diz outro (Fase 66: vidro ligado). */
+export const AMBIENTE_DE_FABRICA: Ambiente = "quente";
+
+/**
+ * O que o servidor e o PRIMEIRO render do cliente desenham: o servidor não lê o
+ * `localStorage`, e os dois lados têm de bater na hidratação. O fundo de verdade
+ * entra logo depois de montar (`useAmbiente`).
+ */
+export const AMBIENTE_ANTES_DE_MONTAR: Ambiente = "padrao";
 
 /** Onde o aparelho lembra a escolha (por navegador, como a largura das colunas). */
 export const CHAVE_DO_AMBIENTE = "osys:ambiente";
 
 /** Evento da janela: avisa os outros ganchos da mesma aba que a escolha mudou. */
 export const EVENTO_DO_AMBIENTE = "osys:ambiente";
+
+/** Atributo do `<html>` com o fundo padrão da INSTALAÇÃO (escrito pelo layout raiz). */
+export const ATRIBUTO_DO_PADRAO_DA_INSTALACAO = "data-osys-ambiente-padrao";
 
 /** Rótulo em português — é a CHAVE do dicionário (`t()`). */
 export const ROTULO_DO_AMBIENTE: Record<Ambiente, string> = {
@@ -44,13 +55,25 @@ export function ehAmbiente(valor: unknown): valor is Ambiente {
   return typeof valor === "string" && (AMBIENTES as readonly string[]).includes(valor);
 }
 
-/** Lê a escolha guardada; valor estranho, ausente ou armazenamento bloqueado = o padrão. */
-export function lerAmbiente(armazenamento: Pick<Storage, "getItem"> | null): Ambiente {
+/** O padrão da instalação a partir do valor cru (variável/atributo); estranho ou ausente = o de fábrica. */
+export function padraoDaInstalacao(valor: unknown): Ambiente {
+  const limpo = typeof valor === "string" ? valor.trim().toLowerCase() : valor;
+  return ehAmbiente(limpo) ? limpo : AMBIENTE_DE_FABRICA;
+}
+
+/**
+ * Lê a escolha guardada. Sem escolha (ou valor estranho, ou armazenamento
+ * bloqueado) = o padrão da instalação, que por fábrica é o vidro.
+ */
+export function lerAmbiente(
+  armazenamento: Pick<Storage, "getItem"> | null,
+  padrao: Ambiente = AMBIENTE_DE_FABRICA,
+): Ambiente {
   try {
     const valor = armazenamento?.getItem(CHAVE_DO_AMBIENTE);
-    return ehAmbiente(valor) ? valor : AMBIENTE_PADRAO;
+    return ehAmbiente(valor) ? valor : padrao;
   } catch {
-    return AMBIENTE_PADRAO;
+    return padrao;
   }
 }
 

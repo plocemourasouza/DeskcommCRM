@@ -1,21 +1,22 @@
 "use client";
 /**
  * oSystems — o botão do topo que alterna o fundo ambiente (Padrão / Quente /
- * Escuro / Aurora). Só aparece com a Inbox na tela (a tela desenhada em vidro);
- * quem diz isso é `useInboxNaTela`, não a rota — sem depender de `next/navigation`.
+ * Escuro / Aurora). Desde a Fase 66 o vidro vale no `/app` inteiro, então o
+ * botão aparece em toda tela da casca (quem diz é `useCascaNaTela`, não a rota —
+ * sem depender de `next/navigation`).
  */
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { proximoAmbiente, ROTULO_DO_AMBIENTE } from "@/lib/osystems/ambiente";
 import { PaintBrush } from "@/lib/ui/icons";
 import { useAmbiente } from "./useAmbiente";
-import { useInboxNaTela } from "./useInboxNaTela";
+import { useCascaNaTela } from "./useCascaNaTela";
 
 export function SeletorDeAmbiente() {
   const t = useT();
-  const naInbox = useInboxNaTela();
+  const naCasca = useCascaNaTela();
   const { ambiente, escolher } = useAmbiente();
-  if (!naInbox) return null;
+  if (!naCasca) return null;
   const rotulo = t(ROTULO_DO_AMBIENTE[ambiente]);
   return (
     <Button

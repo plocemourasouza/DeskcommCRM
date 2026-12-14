@@ -40,6 +40,7 @@ import { rotuloDaRecorrencia } from "@/lib/leads/valor-recorrente";
 import { lerCampoDeMoeda, valorDoCampoDeMoeda } from "@/lib/leads/campo-de-moeda";
 import { MOEDA_PADRAO, formatValorDoNegocio, simboloDaMoeda } from "@/lib/money";
 import { ConversationTagsEditor } from "./ConversationTagsEditor";
+import { AlternarTomDoCartao } from "@/components/osystems/AlternarTomDoCartao";
 import { ContactTagsEditor } from "./ContactTagsEditor";
 import { ChecklistDoCard } from "./ChecklistDoCard";
 import { TarefasDaDemanda } from "./TarefasDaDemanda";
@@ -1564,9 +1565,13 @@ export function CRMSidePanel({
   const conteudo: Record<IdModuloDaLateral, ReactNode> = {
     contato: (
       <section data-testid="inbox-contato">
-        <h3 className="text-xs font-semibold text-text">
-          {t("Contato")}
-        </h3>
+        {/* oSystems (fork): cartão claro/escuro com o vidro ligado (components/osystems). */}
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold text-text">
+            {t("Contato")}
+          </h3>
+          <AlternarTomDoCartao />
+        </div>
         <Card className="mt-2 space-y-2 p-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <div className="font-medium">{displayName}</div>
