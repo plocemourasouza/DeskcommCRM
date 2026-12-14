@@ -363,7 +363,9 @@ test("chat no site embutido em localhost:4321 -> mensagem na Inbox e despacho do
 
 test("componente Astro <FormularioContato>: validação no cliente, envio e protocolo na tela", async ({ page }) => {
   test.skip(!process.env.OSYS_E2E_ASTRO_DIST, "sem OSYS_E2E_ASTRO_DIST: o build Astro do componente não foi passado");
-  await page.goto(`${SITE}/astro/`);
+  // URL absoluta de propósito: `/astro/` é do servidor estático do site (SITE), não do App Router;
+  // a cerca `e2e-navega-para-rota-que-existe` trata URL absoluta como outro servidor.
+  await page.goto("http://localhost:4321/astro/");
   const form = page.locator("form[data-osys-form]");
   await form.getByLabel("Nome").fill("Visitante Astro E2E");
   await form.getByLabel("Telefone (WhatsApp)").fill("31 9876");
