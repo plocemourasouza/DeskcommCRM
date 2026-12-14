@@ -22,3 +22,43 @@ ordem do arquivo de instruções; `tests/unit/osystems-layout-3.test.tsx` prende
 `padrao` (sem vidro para quem nunca escolheu). Lido em runtime pelo layout raiz — basta recriar o
 container do app, sem rebuild. A escolha de cada pessoa (botão do topo / Ctrl+K) continua valendo por
 cima do padrão, e fica guardada no navegador.
+
+## Capturas da Fase 66
+
+Provas visuais do layout 3 (tiradas pela `tests/e2e/osystems-layout.spec.ts` na pilha isolada, depois das
+transições; 1366 e 1920 px): vidro padrão, os três fundos, conversa selecionada, nota interna, painel
+aberto/recolhido, cartão do contato claro/escuro, telas fora da Inbox, menu, tema claro com vidro, "Padrão" e marca.
+
+- `evidence/osystems-layout-3/0-marca-barra-1366.png`
+- `evidence/osystems-layout-3/0-marca-login-1366.png`
+- `evidence/osystems-layout-3/1-inbox-aurora-1366.png`
+- `evidence/osystems-layout-3/1-inbox-aurora-1920.png`
+- `evidence/osystems-layout-3/1-inbox-escuro-1366.png`
+- `evidence/osystems-layout-3/1-inbox-escuro-1920.png`
+- `evidence/osystems-layout-3/1-inbox-quente-1366.png`
+- `evidence/osystems-layout-3/1-inbox-quente-1920.png`
+- `evidence/osystems-layout-3/2-conversa-selecionada-1366.png`
+- `evidence/osystems-layout-3/2-conversa-selecionada-1920.png`
+- `evidence/osystems-layout-3/3-nota-interna-1366.png`
+- `evidence/osystems-layout-3/3-nota-interna-1920.png`
+- `evidence/osystems-layout-3/4-painel-aberto-1366.png`
+- `evidence/osystems-layout-3/4-painel-aberto-1920.png`
+- `evidence/osystems-layout-3/4-painel-recolhido-1366.png`
+- `evidence/osystems-layout-3/4-painel-recolhido-1920.png`
+- `evidence/osystems-layout-3/5-padrao-sem-vidro-1366.png`
+- `evidence/osystems-layout-3/6-cartao-claro-1366.png`
+- `evidence/osystems-layout-3/6-cartao-claro-1920.png`
+- `evidence/osystems-layout-3/6-cartao-escuro-1366.png`
+- `evidence/osystems-layout-3/6-cartao-escuro-1920.png`
+- `evidence/osystems-layout-3/6-fora-da-inbox-contatos-1366.png`
+- `evidence/osystems-layout-3/6-fora-da-inbox-contatos-1920.png`
+- `evidence/osystems-layout-3/6-menu-1366.png`
+- `evidence/osystems-layout-3/6-menu-1920.png`
+- `evidence/osystems-layout-3/6-padrao-tema-claro-1366.png`
+- `evidence/osystems-layout-3/6-padrao-tema-claro-1920.png`
+- `evidence/osystems-layout-3/6-padrao-tema-escuro-1366.png`
+- `evidence/osystems-layout-3/6-padrao-tema-escuro-1920.png`
+- `evidence/osystems-layout-3/6-tema-claro-com-vidro-1366.png`
+- `evidence/osystems-layout-3/6-tema-claro-com-vidro-1920.png`
+- `evidence/osystems-layout-3/6-vidro-padrao-1366.png`
+- `evidence/osystems-layout-3/6-vidro-padrao-1920.png`
