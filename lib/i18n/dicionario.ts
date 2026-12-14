@@ -75,7 +75,7 @@ export const DICIONARIO: Traducoes = {
   "O assistente está desligado nesta empresa.": { es: "El asistente está desactivado en esta empresa.", en: "The assistant is disabled for this company." },
   "Assistente do CRM": { es: "Asistente del CRM", en: "CRM assistant" },
   "Assistente do CRM nesta empresa": { es: "Asistente del CRM en esta empresa", en: "CRM assistant for this company" },
-  "Oferece a IA nos editores de follow-up e automação.": { es: "Ofrece IA en los editores de seguimiento y automatización.", en: "Makes AI available in the follow-up and automation editors." },
+  "Oferece a conversa flutuante e a IA nos editores de follow-up e automação.": { es: "Ofrece el chat flotante e IA en los editores de seguimiento y automatización.", en: "Provides floating chat and AI in the follow-up and automation editors." },
   "Permite que cada empresa habilite a IA nos editores de follow-up e automação.": { es: "Permite que cada empresa habilite la IA en los editores de seguimiento y automatización.", en: "Lets each company enable AI in the follow-up and automation editors." },
   "Usar o assistente do CRM nesta empresa": { es: "Usar el asistente del CRM en esta empresa", en: "Use the CRM assistant in this company" },
   "Habilita a IA nos editores de follow-up e automação.": { es: "Habilita la IA en los editores de seguimiento y automatización.", en: "Enable AI in the follow-up and automation editors." },
@@ -367,6 +367,7 @@ export const DICIONARIO: Traducoes = {
   "o número estava desconectado": { es: "el número estaba desconectado" },
   "quem agendou não tem mais acesso": { es: "quien lo programó ya no tiene acceso" },
   "contato anonimizado": { es: "contacto anonimizado" },
+  "o anexo não estava disponível no armazenamento": { es: "el adjunto no estaba disponible en el almacenamiento" },
   "cancela se o número estiver desconectado": { es: "se cancela si el número está desconectado" },
   "Título (opcional)": { es: "Título (opcional)" },
   "Insira aqui o título": { es: "Escriba aquí el título" },
@@ -1214,6 +1215,10 @@ export const DICIONARIO: Traducoes = {
   "Sufixo de URL final do Google Ads": { es: "Sufijo de URL final de Google Ads" },
   "Copiar sufixo": { es: "Copiar sufijo" },
   "Ative a codificação automática no Google Ads. O script preserva gclid, gbraid ou wbraid recebidos no site. UTMs sozinhas identificam a origem no CRM, mas não comprovam uma conversão no Google.": { es: "Activa el etiquetado automático en Google Ads. El script conserva gclid, gbraid o wbraid recibidos en el sitio. Las UTM solas identifican el origen en el CRM, pero no demuestran una conversión en Google." },
+  "Parâmetros de URL da Meta Ads": { es: "Parámetros de URL de Meta Ads" },
+  "Copiar parâmetros": { es: "Copiar parámetros" },
+  "Cole no anúncio, em Rastreamento › Parâmetros de URL.": { es: "Pégalo en el anuncio, en Seguimiento › Parámetros de URL." },
+  "O anúncio que abre o WhatsApp direto não precisa disso: a origem chega pelo próprio WhatsApp.": { es: "El anuncio que abre WhatsApp directamente no lo necesita: el origen llega por el propio WhatsApp." },
   "Não foi possível ler os links. Atualize a página para tentar novamente.": { es: "No se pudieron leer los enlaces. Actualiza la página para volver a intentarlo." },
   "Confira o nome, o telefone internacional e a mensagem.": { es: "Revisa el nombre, el teléfono internacional y el mensaje." },
   "Entre novamente para salvar.": { es: "Vuelve a iniciar sesión para guardar." },
@@ -5383,6 +5388,7 @@ export const DICIONARIO: Traducoes = {
   "Por que a IA travou": { es: "Por qué se atoró la IA" },
   "O que você quer fazer?": { es: "¿Qué quieres hacer?" },
   "Resposta registrada; não repassada porque o atendimento mudou. Revise a conversa.": { es: "Respuesta registrada; no se transmitió porque la atención cambió. Revisa la conversación." },
+  "Resposta escrita não foi enviada": { es: "La respuesta escrita no se envió" },
   "Resposta registrada para processamento.": { es: "Respuesta registrada para su procesamiento." },
   "Resposta enviada.": { es: "Respuesta enviada." },
   "Escreva sua resposta para a IA...": { es: "Escribe tu respuesta para la IA..." },
@@ -9285,6 +9291,13 @@ export const DICIONARIO: Traducoes = {
   "A liberação fica registrada nesta conexão: reconectar o número não fecha o filtro de novo. Desligar o último grupo ligado desfaz a liberação.": {
     es: "La liberación queda registrada en esta conexión: reconectar el número no vuelve a cerrar el filtro. Desactivar el último grupo activado deshace la liberación.",
   },
+  "Ligar grupos novos automaticamente": { es: "Activar grupos nuevos automáticamente" },
+  "Ligada, todo grupo novo deste número entra já ligado no chat e o que o WhatsApp já guardou da conversa é trazido junto. A IA continua calada até você ligar a chave dela em cada grupo. Desligada, todo grupo novo nasce fora do chat, como hoje.": {
+    es: "Activada, todo grupo nuevo de este número entra ya activado en el chat y lo que WhatsApp ya guardó de la conversación se trae junto. La IA sigue callada hasta que actives su interruptor en cada grupo. Desactivada, todo grupo nuevo nace fuera del chat, como hoy.",
+  },
+  "A chave não ficou gravada no CRM: os grupos novos voltam a entrar desligados na próxima leitura. Tente de novo.": {
+    es: "El interruptor no quedó guardado en el CRM: los grupos nuevos vuelven a entrar desactivados en la próxima lectura. Inténtalo de nuevo.",
+  },
   ligados: { es: "activados" },
   "Desligar todos": { es: "Desactivar todos" },
   Desligando: { es: "Desactivando" },
@@ -9766,6 +9779,21 @@ export const DICIONARIO: Traducoes = {
   },
   "Quem recebe cada cliente novo, e o que cada atendente enxerga. As duas decisões andam juntas: distribuir sem restringir deixa todo mundo vendo a carteira do colega; restringir sem distribuir deixa o funil de cada um vazio.": {
     es: "Quién recibe a cada cliente nuevo y qué ve cada asesor. Las dos decisiones van juntas: si distribuyes sin restringir, todos ven la cartera de sus colegas; si restringes sin distribuir, el embudo de cada uno queda vacío.",
+  },
+  // ─── #3937 — a conversa de fornecedor no rodízio. Os quatro textos do
+  //     interruptor novo; sem eles a tela cai no português para quem lê em
+  //     espanhol (o teste `i18n-espanhol-cobre-a-tela` cobra).
+  "A conversa de um fornecedor entra no rodízio?": {
+    es: "¿La conversación de un proveedor entra en el turno rotativo?",
+  },
+  "Fornecedor é o contato marcado assim no cadastro: a promoção da operadora, o comunicado da companhia aérea, o recado do grupo comercial. Desligado, a conversa dele não recebe dono automático e fica na fila da Central, esperando alguém abrir.": {
+    es: "Proveedor es el contacto marcado así en el registro: la promoción de la operadora, el aviso de la aerolínea, el mensaje del grupo comercial. Desactivado, su conversación no recibe responsable automático y queda en la cola de la Central, esperando a que alguien la abra.",
+  },
+  "Distribuir conversas de fornecedor entre a equipe": {
+    es: "Distribuir conversaciones de proveedor entre el equipo",
+  },
+  "Ligado, o fornecedor entra no rodízio como qualquer cliente e ocupa carga e capacidade de quem recebe. O padrão é não distribuir: a conversa fica no Inbox, sem dono.": {
+    es: "Activado, el proveedor entra en el turno rotativo como cualquier cliente y ocupa carga y capacidad de quien lo recibe. El valor por defecto es no distribuir: la conversación queda en el Inbox, sin responsable.",
   },
   // ─── Configurações: Atualização do sistema ───
   "Não consegui iniciar a atualização. Tente de novo em instantes.": {
@@ -13557,6 +13585,11 @@ export const DICIONARIO: Traducoes = {
   // `errors.campo.message` (não literal, invisível ao scanner de t()).
   "Email inválido": { es: "Correo inválido" },
   "Senha deve ter pelo menos 8 caracteres": { es: "La contraseña debe tener al menos 8 caracteres" },
+  "Senha deve ter pelo menos 12 caracteres": { es: "La contraseña debe tener al menos 12 caracteres" },
+  "Essa senha é comum demais; escolha outra": { es: "Esa contraseña es demasiado común; elige otra" },
+  "A senha não pode conter o nome da marca ou o seu e-mail": {
+    es: "La contraseña no puede contener el nombre de la marca ni tu correo",
+  },
   "Senha deve ter pelo menos uma letra": { es: "La contraseña debe tener al menos una letra" },
   "Senha deve ter pelo menos um número": { es: "La contraseña debe tener al menos un número" },
   "Senha deve ter pelo menos um símbolo": { es: "La contraseña debe tener al menos un símbolo" },
@@ -13686,6 +13719,9 @@ export const DICIONARIO: Traducoes = {
   "Atendimentos sem comanda": { es: "Atenciones sin orden de servicio" },
   "Já aconteceram e ninguém faturou. Marque o que quer cobrar.": {
     es: "Ya se realizaron y nadie las ha cerrado. Marca las que quieras cobrar.",
+  },
+  "Limite de {n} atendimentos por lote. Desmarque um para escolher outro.": {
+    es: "Máximo de {n} atenciones por lote. Desmarca una para elegir otra.",
   },
   "sem preço no serviço": { es: "sin precio en el servicio" },
   "Faturar": { es: "Cerrar y cobrar" },
@@ -15899,6 +15935,58 @@ export const DICIONARIO: Traducoes = {
   },
   "O catálogo acompanha sozinho o feed que o sistema de estoque da revenda publica: a cada 2 horas cria, atualiza e desativa produtos, sem apagar nenhum.": {
     es: "El catálogo sigue solo el feed que publica el sistema de inventario del revendedor: cada 2 horas crea, actualiza y desactiva productos, sin borrar ninguno.",
+  },
+  // O módulo opcional `loja_integrada` (#5315): a linha em /admin/sistema, o
+  // texto em Recursos opcionais e a tela de conexão.
+  "Loja Integrada": { es: "Loja Integrada" },
+  "Conecte a Loja Integrada para os pedidos da loja virarem pedidos no CRM.": {
+    es: "Conecte Loja Integrada para que los pedidos de la tienda se conviertan en pedidos en el CRM.",
+  },
+  "O número da loja vai no header": { es: "El número de la tienda va en el encabezado" },
+  "(ou no campo loja_id do corpo do aviso).": {
+    es: "(o en el campo loja_id del cuerpo del aviso).",
+  },
+  "Os pedidos da Loja Integrada entram no CRM e mudam de status quando a loja avisa que foram pagos, enviados ou cancelados.": {
+    es: "Los pedidos de Loja Integrada entran al CRM y cambian de estado cuando la tienda avisa que fueron pagados, enviados o cancelados.",
+  },
+  "Conectar Loja Integrada": { es: "Conectar Loja Integrada" },
+  "Cole a chave da loja e o segredo que a Loja Integrada mostra no cadastro do webhook.": {
+    es: "Pegue la clave de la tienda y el secreto que Loja Integrada muestra en el registro del webhook.",
+  },
+  "Endereço do webhook": { es: "Dirección del webhook" },
+  "Cadastre este endereço no painel da Loja Integrada e escolha os avisos de pedido criado e pedido atualizado.": {
+    es: "Registre esta dirección en el panel de Loja Integrada y elija los avisos de pedido creado y pedido actualizado.",
+  },
+  "O segredo vai no header": { es: "El secreto va en el encabezado" },
+  "Ligar ou desligar a integração": { es: "Activar o desactivar la integración" },
+  "Chave da loja": { es: "Clave de la tienda" },
+  "O número da loja no painel da Loja Integrada": {
+    es: "El número de la tienda en el panel de Loja Integrada",
+  },
+  "Segredo do webhook": { es: "Secreto del webhook" },
+  "O segredo combinado no painel da loja": { es: "El secreto acordado en el panel de la tienda" },
+  "O segredo é gravado cifrado e não aparece de novo. Para trocar a chave da loja, cole o segredo outra vez.": {
+    es: "El secreto se guarda cifrado y no vuelve a mostrarse. Para cambiar la clave de la tienda, pegue el secreto otra vez.",
+  },
+  "Confira a chave da loja (só números) e o segredo.": {
+    es: "Revise la clave de la tienda (solo números) y el secreto.",
+  },
+  "Escolha uma empresa antes de conectar.": { es: "Elige una empresa antes de conectar." },
+  "Confirme o segundo fator para salvar a conexão.": {
+    es: "Confirma el segundo factor para guardar la conexión.",
+  },
+  "A Loja Integrada está desligada nesta instalação.": {
+    es: "Loja Integrada está desactivada en esta instalación.",
+  },
+  "Não foi possível cifrar o segredo; nada foi gravado.": {
+    es: "No fue posible cifrar el secreto; no se guardó nada.",
+  },
+  "Não foi possível gravar a conexão. Tente de novo.": {
+    es: "No fue posible guardar la conexión. Inténtalo de nuevo.",
+  },
+  "Não foi possível salvar a conexão.": { es: "No fue posible guardar la conexión." },
+  "Esta loja já está conectada a outra empresa desta instalação. Confira o número da loja.": {
+    es: "Esta tienda ya está conectada a otra empresa de esta instalación. Revise el número de la tienda.",
   },
   "Catálogo por feed": { es: "Catálogo por feed" },
   "O sistema de estoque da revenda publica a lista de produtos num endereço, e o catálogo acompanha sozinho a cada 2 horas. Produto que sai do feed é desativado, nunca apagado.": {
@@ -18378,6 +18466,27 @@ export const DICIONARIO: Traducoes = {
   // FIXAS do aviso; o que o modelo escreveu (título, resumo, bloqueio) nunca é
   // traduzido, porque traduzir o relato de um cliente é reescrevê-lo.
   "novo caso esperando você": { es: "nuevo caso esperando por ti" },
+  // #5377: o corpo do aviso deixou de carregar o UUID. O caso é nomeado pelo
+  // código curto e a resposta vem por citação ou por comando sem id.
+  Caso: { es: "Caso" },
+  "Responda citando esta mensagem, só com a orientação.": {
+    es: "Responde citando este mensaje, solo con la orientación.",
+  },
+  "Para perguntar ao cliente, comece a resposta com ?.": {
+    es: "Para preguntar al cliente, empieza la respuesta con ?.",
+  },
+  "Sem citação, envie RESPONDER {codigo} e a orientação, ou PERGUNTAR {codigo} e a pergunta ao cliente.": {
+    es: "Sin cita, envía RESPONDER {codigo} y la orientación, o PERGUNTAR {codigo} y la pregunta al cliente.",
+  },
+  "Sem citação, envie RESPONDER e a orientação, ou PERGUNTAR e a pergunta ao cliente.": {
+    es: "Sin cita, envía RESPONDER y la orientación, o PERGUNTAR y la pregunta al cliente.",
+  },
+  "Formato: RESPONDER #0B1F e a orientação, ou PERGUNTAR #0B1F e a pergunta ao cliente.": {
+    es: "Formato: RESPONDER #0B1F y la orientación, o PERGUNTAR #0B1F y la pregunta al cliente.",
+  },
+  "Formato: RESPONDER e a orientação, ou PERGUNTAR e a pergunta ao cliente.": {
+    es: "Formato: RESPONDER y la orientación, o PERGUNTAR y la pregunta al cliente.",
+  },
   "Resposta do cliente": { es: "Respuesta del cliente" },
   "atualização do caso esperando você": { es: "actualización del caso esperando por ti" },
   "Nova informação do cliente": { es: "Nueva información del cliente" },
@@ -18426,8 +18535,8 @@ export const DICIONARIO: Traducoes = {
   "Formato: RESPONDER <id> <orientação> ou PERGUNTAR <id> <pergunta>.": {
     es: "Formato: RESPONDER <id> <indicación> o PERGUNTAR <id> <pregunta>.",
   },
-  "Para orientar a IA, responda ao aviso de um caso com RESPONDER ou PERGUNTAR, o ID do caso e a sua mensagem. Responder a esta mensagem de teste não chega a ninguém.": {
-    es: "Para orientar a la IA, responde al aviso de un caso con RESPONDER o PERGUNTAR, el ID del caso y tu mensaje. Responder a este mensaje de prueba no le llega a nadie.",
+  "Para orientar a IA, responda ao aviso de um caso com RESPONDER ou PERGUNTAR, o código do caso e a sua mensagem. Responder a esta mensagem de teste não chega a ninguém.": {
+    es: "Para orientar a la IA, responde al aviso de un caso con RESPONDER o PERGUNTAR, el código del caso y tu mensaje. Responder a este mensaje de prueba no le llega a nadie.",
   },
   "A IA usa sua orientação e o histórico para continuar o atendimento.": {
     es: "La IA usa tu indicación y el historial para continuar la atención.",
@@ -18657,8 +18766,8 @@ export const DICIONARIO: Traducoes = {
     { es: "Cuando la atención automática se trabe, aquí llegan el tipo de asunto, el primer nombre del cliente, lo que necesita y un enlace para abrir la conversación." },
   "Quem conduz as conversas desta conta é um sistema de fora, e ele não abre casos aqui.":
     { es: "Un sistema externo lleva las conversaciones de esta cuenta y no abre casos aquí." },
-  "Para orientar a IA sem falar diretamente com o cliente, responda ao aviso com RESPONDER, o ID do caso e sua orientação. Use PERGUNTAR, o ID do caso e a pergunta para pedir que a IA esclareça algo com o cliente. Outras mensagens deste número são ignoradas.":
-    { es: "Para orientar a la IA sin hablar directamente con el cliente, responde al aviso con RESPONDER, el ID del caso y tu indicación. Usa PERGUNTAR, el ID del caso y la pregunta para pedirle a la IA que aclare algo con el cliente. Los demás mensajes de este número se ignoran." },
+  "Para orientar a IA sem falar diretamente com o cliente, responda ao aviso com RESPONDER, o código do caso (o #0B1F que o aviso mostra) e sua orientação. Use PERGUNTAR, o código do caso e a pergunta para pedir que a IA esclareça algo com o cliente. Outras mensagens deste número são ignoradas.":
+    { es: "Para orientar a la IA sin hablar directamente con el cliente, responde al aviso con RESPONDER, el código del caso (el #0B1F que muestra el aviso) y tu indicación. Usa PERGUNTAR, el código del caso y la pregunta para pedirle a la IA que aclare algo con el cliente. Los demás mensajes de este número se ignoran." },
   "Quem responder a esse número não vira atendimento, não vira contato e não chega ao CRM. É assim que o recurso funciona.":
     { es: "Quien responda a ese número no genera una conversación ni un contacto, y tampoco llega al CRM. Así funciona esta opción." },
   "Receber avisos no WhatsApp":
@@ -25175,6 +25284,21 @@ export const DICIONARIO: Traducoes = {
   "Falha ao ligar o material aos agentes.": {
     es: "No se pudo vincular el material a los agentes.",
   },
+  // #6078 — alterar o material depois de cadastrado.
+  "Material atualizado": { es: "Material actualizado" },
+  "Material desativado": { es: "Material desactivado" },
+  "Material reativado": { es: "Material reactivado" },
+  "Materiais desativados": { es: "Materiales desactivados" },
+  "A IA não envia estes materiais. Eles ficam guardados até você reativar.": {
+    es: "La IA no envía estos materiales. Quedan guardados hasta que los reactives.",
+  },
+  "Nenhum material ativo. A IA não tem o que enviar.": {
+    es: "Ningún material activo. La IA no tiene qué enviar.",
+  },
+  "Não consegui salvar o material.": { es: "No pude guardar el material." },
+  "Não consegui salvar o material. Recarregue a página e confira antes de tentar de novo.": {
+    es: "No pude guardar el material. Recarga la página y compruébalo antes de volver a intentarlo.",
+  },
 
   // #4916 — proxy de saída por número e padrão por empresa.
   "Proxy salvo. Vale na próxima reconexão deste número.": { es: "Proxy guardado. Se aplica en la próxima reconexión de este número." },
@@ -25294,13 +25418,47 @@ export const DICIONARIO: Traducoes = {
   "order_by e order_dir exigem page.": { es: "order_by y order_dir requieren page." },
   "Status — em andamento primeiro": { es: "Estado — en curso primero" },
   "Status — encerrados primeiro": { es: "Estado — finalizados primero" },
+  // #5893 — a faixa de ritmo de conversas novas, acima do composer.
+  "Muitas conversas novas por este número": { es: "Muchas conversaciones nuevas en este número" },
+  "{{usadas}} de {{limite}} conversas novas na última hora.": {
+    es: "{{usadas}} de {{limite}} conversaciones nuevas en la última hora.",
+  },
+  "{{usadas}} de {{limite}} conversas novas nas últimas 24 horas.": {
+    es: "{{usadas}} de {{limite}} conversaciones nuevas en las últimas 24 horas.",
+  },
+  "Contatos novos em excesso podem fazer o WhatsApp restringir o número. O envio continua liberado.": {
+    es: "Demasiados contactos nuevos pueden hacer que WhatsApp restrinja el número. El envío sigue habilitado.",
+  },
+  // Conexões › número restrito pelo WhatsApp (#5892): o diálogo da reconexão e
+  // as três recusas de rota (reconnect, qr, pairing-code).
+  "Reconectar não desfaz a restrição": { es: "Reconectar no elimina la restricción" },
+  "O WhatsApp restringiu este número para contatos novos. Reconectar não tira a restrição: o número pode desconectar de novo, e o aparelho pode ser desvinculado.": {
+    es: "WhatsApp restringió este número para contactos nuevos. Reconectar no elimina la restricción: el número puede desconectarse otra vez y el dispositivo puede quedar desvinculado.",
+  },
+  "O prazo informado termina em": { es: "El plazo informado termina el" },
+  "O que faz a restrição passar é esperar: ela se desfaz sozinha no prazo.": {
+    es: "Lo que hace pasar la restricción es esperar: se deshace sola en el plazo.",
+  },
+  "Reconectar mesmo assim": { es: "Reconectar de todos modos" },
+  "Esperar": { es: "Esperar" },
+  "O WhatsApp restringiu este número para contatos novos: reconectar não desfaz a restrição e pode desconectar o aparelho de novo. Aguarde o prazo terminar.": {
+    es: "WhatsApp restringió este número para contactos nuevos: reconectar no elimina la restricción y puede desconectar el dispositivo otra vez. Espera a que termine el plazo.",
+  },
+  "O WhatsApp restringiu este número para contatos novos: parear de novo não desfaz a restrição e pode desconectar o aparelho. Aguarde o prazo terminar.": {
+    es: "WhatsApp restringió este número para contactos nuevos: volver a emparejar no elimina la restricción y puede desconectar el dispositivo. Espera a que termine el plazo.",
+  },
+  "O WhatsApp restringiu este número para contatos novos: pedir um novo código de pareamento não desfaz a restrição e pode desconectar o aparelho. Aguarde o prazo terminar.": {
+    es: "WhatsApp restringió este número para contactos nuevos: pedir un nuevo código de emparejamiento no elimina la restricción y puede desconectar el dispositivo. Espera a que termine el plazo.",
+  },
   // oSystems (fork): fundo ambiente e comandos da Inbox na Command Palette
   "Fundo ambiente": { es: "Fondo ambiental" },
   "Alternar fundo ambiente": { es: "Cambiar el fondo ambiental" },
   "Recolher ou abrir o painel do contato": { es: "Contraer o abrir el panel del contacto" },
   "Painel de CRM": { es: "Panel de CRM" },
-  "Conversa carregada na Inbox": { es: "Conversación cargada en la Bandeja" },  "Escuro": { es: "Oscuro" },
-  "Aurora": { es: "Aurora" },  "Repetir ao cliente o mesmo aviso do caso que voltou sem solução": { es: "Repetir al cliente el mismo aviso del caso que volvió sin solución" },
+  "Conversa carregada na Inbox": { es: "Conversación cargada en la Bandeja" },
+  "Escuro": { es: "Oscuro" },
+  "Aurora": { es: "Aurora" },
+  "Repetir ao cliente o mesmo aviso do caso que voltou sem solução": { es: "Repetir al cliente el mismo aviso del caso que volvió sin solución" },
   "Dizer que fez o que nenhuma ferramenta fez": { es: "Decir que hizo lo que ninguna herramienta hizo" },
 };
 
